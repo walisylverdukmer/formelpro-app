@@ -18,6 +18,8 @@ import 'package:formelpro/screens/splash_screen.dart';
 import 'package:formelpro/services/fcm_service.dart';
 import 'package:formelpro/services/notification_router.dart';
 import 'package:formelpro/widgets/app_error_screens.dart';
+import 'package:formelpro/features/lou/services/lou_bridge.dart';
+import 'package:formelpro/features/lou/widgets/lou_launcher.dart';
 
 // Handler des messages reçus quand l'app est en arrière-plan / fermée
 @pragma('vm:entry-point')
@@ -82,6 +84,8 @@ void _installErrorHandlers() {
     ErrorWidget.builder = (details) => const ErreurAffichage();
   }
 }
+
+final _louRouteObserver = LouRouteObserver();
 
 class FormelProApp extends StatefulWidget {
   const FormelProApp({super.key});
@@ -149,6 +153,10 @@ class _FormelProAppState extends State<FormelProApp> with WidgetsBindingObserver
       title: 'FormelPro',
       debugShowCheckedModeBanner: false,
       navigatorKey: navigatorKey,
+      navigatorObservers: [_louRouteObserver],
+      // Assistant Lou : bouton flottant disponible sur toutes les pages.
+      builder: (context, child) =>
+          LouLauncher(child: child ?? const SizedBox.shrink()),
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,

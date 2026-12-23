@@ -35,7 +35,7 @@ class NotificationBadge extends StatelessWidget {
           children: [
             IconButton(
               icon: Icon(Icons.notifications_none_rounded, size: 24, color: iconColor),
-              onPressed: () => _showNotificationSheet(context, userId, userNotifs),
+              onPressed: () => showSheet(context, userId, userNotifs),
             ),
             if (count > 0)
               Positioned(
@@ -62,7 +62,27 @@ class NotificationBadge extends StatelessWidget {
     );
   }
 
-  void _showNotificationSheet(BuildContext context, String userId, List<Map<String, dynamic>> notifications) {
+  /// Ouvre la liste des notifications de l'utilisateur connecté (utilisé par Lou).
+  static Future<void> openSheet(BuildContext context) async {
+    final supabase = Supabase.instance.client;
+    final userId = supabase.auth.currentUser?.id;
+    if (userId == null) return;
+    List<Map<String, dynamic>> notifs = [];
+    try {
+      final rows = await supabase
+          .from('notifications')
+          .select('id, user_id, type, titre, message, est_lu, date_notification')
+          .eq('user_id', userId)
+          .order('date_notification', ascending: false)
+          .limit(20);
+      notifs = List<Map<String, dynamic>>.from(rows);
+    } catch (e) {
+      debugPrint('Notifications indisponibles : $e');
+    }
+    if (context.mounted) showSheet(context, userId, notifs);
+  }
+
+  static void showSheet(BuildContext context, String userId, List<Map<String, dynamic>> notifications) {
     final supabase = Supabase.instance.client;
 
     showModalBottomSheet(
@@ -139,7 +159,7 @@ class NotificationBadge extends StatelessWidget {
     );
   }
 
-  IconData _getIconByType(String? type) {
+  static IconData _getIconByType(String? type) {
     switch (type) {
       case 'message': return Icons.chat_bubble_outline_rounded;
       case 'intervention': return Icons.build_circle_outlined;

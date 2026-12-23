@@ -10,6 +10,7 @@ import 'package:formelpro/screens/dashboard/accueil_client.dart';
 import 'package:formelpro/screens/admin/accueil_admin.dart';
 import 'package:formelpro/screens/chat/conversations_tab.dart';
 
+import 'package:formelpro/features/lou/services/lou_bridge.dart';
 import 'package:formelpro/services/notification_service.dart';
 import 'package:formelpro/services/notification_router.dart';
 import 'package:formelpro/services/presence_service.dart';
@@ -33,8 +34,23 @@ class _MainDashboardPageState extends State<MainDashboardPage>
   final _presenceService = PresenceService();
   final ValueNotifier<int> _unreadCount = ValueNotifier(0);
 
+  // Lou peut demander un onglet (ex. « où sont mes messages ? ») ou signaler
+  // une modification du profil faite avec confirmation.
+  void _onLouTabRequest() {
+    final tab = LouBridge.tabRequest.value;
+    if (tab == null || !mounted) return;
+    LouBridge.tabRequest.value = null;
+    if (tab >= 0 && tab <= 3) setState(() => _currentIndex = tab);
+  }
+
+  void _onLouProfileChanged() {
+    if (mounted) _fetchUserData(refreshOnly: true);
+  }
+
   @override
   void dispose() {
+    LouBridge.tabRequest.removeListener(_onLouTabRequest);
+    LouBridge.profileChanged.removeListener(_onLouProfileChanged);
     WidgetsBinding.instance.removeObserver(this);
     _unreadCount.dispose();
     _presenceService.stop();
@@ -56,6 +72,9 @@ class _MainDashboardPageState extends State<MainDashboardPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    LouBridge.tabRequest.addListener(_onLouTabRequest);
+    LouBridge.profileChanged.addListener(_onLouProfileChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onLouTabRequest());
     _fetchUserData();
     _checkPendingNotification();
   }
@@ -69,7 +88,7 @@ class _MainDashboardPageState extends State<MainDashboardPage>
     });
   }
 
-  Future<void> _fetchUserData() async {
+  Future<void> _fetchUserData({bool refreshOnly = false}) async {
     try {
       final user = supabase.auth.currentUser;
       if (user != null) {
@@ -86,6 +105,7 @@ class _MainDashboardPageState extends State<MainDashboardPage>
             _userData = response;
             _isLoading = false;
           });
+          if (refreshOnly) return;
           _presenceService.start(user.id);
           _notificationService.listenToNotifications(context);
         }

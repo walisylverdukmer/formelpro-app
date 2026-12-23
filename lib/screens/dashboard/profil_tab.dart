@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:formelpro/features/lou/services/lou_bridge.dart';
 import 'package:formelpro/screens/dashboard/verification_documents_page.dart';
 import 'package:formelpro/screens/admin/admin_documents_page.dart';
 import 'package:formelpro/screens/admin/admin_signalements_page.dart';
@@ -40,6 +41,30 @@ class _ProfilTabState extends State<ProfilTab> {
     super.initState();
     _localUserData = Map<String, dynamic>.from(widget.userData);
     if ((_localUserData['role'] ?? 'client') == 'client') _chargerFavoris();
+    LouBridge.editProfileRequest.addListener(_onLouEditRequest);
+  }
+
+  // Données rechargées par le tableau de bord (ex. après une modification
+  // confirmée via Lou).
+  @override
+  void didUpdateWidget(covariant ProfilTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.userData, widget.userData)) {
+      _localUserData = Map<String, dynamic>.from(widget.userData);
+    }
+  }
+
+  @override
+  void dispose() {
+    LouBridge.editProfileRequest.removeListener(_onLouEditRequest);
+    super.dispose();
+  }
+
+  void _onLouEditRequest() {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _showEditProfileModal();
+    });
   }
 
   Future<void> _chargerFavoris() async {
