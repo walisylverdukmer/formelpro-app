@@ -28,7 +28,10 @@ class SupabaseLouBackend implements LouBackend {
   static const _timeout = Duration(seconds: 30);
   static const maxHistory = 12;
 
-  SupabaseClient get _db => Supabase.instance.client;
+  SupabaseLouBackend([this._client]);
+
+  final SupabaseClient? _client;
+  SupabaseClient get _db => _client ?? Supabase.instance.client;
 
   @override
   Future<LouReply> chat(List<LouMessage> history, {required String page}) async {
