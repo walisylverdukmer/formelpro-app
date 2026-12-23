@@ -75,9 +75,12 @@ class AuthService {
   static const _mobileRedirectUrl = 'formelpro://login-callback/';
 
   // Runtime getter — lit l'origine réelle du navigateur, immune aux dart-defines
-  // En prod : https://formelpro-app.vercel.app  /  En dev : http://localhost:PORT
+  // En prod : https://formelpro-app.vercel.app/  /  En dev : http://localhost:PORT/
+  // Le « / » final est indispensable : les Redirect URLs Supabase de la forme
+  // « https://domaine/** » ne correspondent pas à une origine sans slash, et
+  // Supabase renvoie alors vers la Site URL (production).
   static String get _webRedirectUrl =>
-      kIsWeb ? Uri.base.origin : 'https://formelpro-app.vercel.app';
+      kIsWeb ? '${Uri.base.origin}/' : 'https://formelpro-app.vercel.app';
 
   // 5. Connexion via Google OAuth (Supabase Auth)
   Future<void> signInWithGoogle() async {
