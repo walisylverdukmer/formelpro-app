@@ -4,6 +4,7 @@ import 'package:formelpro/screens/auth/choix_profil.dart';
 import 'package:formelpro/screens/auth/page_connexion_principale.dart';
 import 'package:formelpro/screens/auth/reset_password_page.dart';
 import 'package:formelpro/screens/booking/technician_selection_page.dart';
+import 'package:formelpro/screens/dashboard/details_technicien.dart';
 import 'package:formelpro/screens/dashboard/verification_documents_page.dart';
 import 'package:formelpro/screens/payment/historique_transactions_page.dart';
 import 'package:formelpro/screens/settings/notification_prefs_page.dart';
@@ -12,6 +13,7 @@ import 'package:formelpro/widgets/notification_badge.dart';
 
 import '../models/lou_action.dart';
 import '../models/lou_context.dart';
+import '../models/lou_pro.dart';
 import 'lou_api.dart';
 import 'lou_bridge.dart';
 
@@ -57,7 +59,7 @@ class LouActionExecutor {
     return a.type == 'open_page' && _authPages.contains(a.param('page'));
   }
 
-  Future<LouExecResult> run(LouAction a, LouUserContext user) async {
+  Future<LouExecResult> run(LouAction a, LouUserContext user, {List<LouPro> pros = const []}) async {
     if (needsAuth(a, user)) return LouExecResult.needsAuth;
     if (a.type == 'update_profile') return _updateProfile(a);
     final nav = navigatorKey.currentState;
@@ -67,14 +69,14 @@ class LouActionExecutor {
       case 'open_page':
         return _openPage(nav, a.param('page') ?? 'accueil', user);
       case 'search_service':
-        return _openSearch(nav, a, user);
+        return _openSearch(nav, a, user, pros);
       case 'prepare_request':
         if (user.isTechnicien) {
           return const LouExecResult(LouExecStatus.failed,
               'Cette action est réservée aux comptes clients.');
         }
         LouBridge.requestDraft = a.requestDraft;
-        return _openSearch(nav, a, user);
+        return _openSearch(nav, a, user, pros);
       case 'start_signup':
         return _startSignup(nav, a);
       case 'prefill_profile':
@@ -149,7 +151,7 @@ class LouActionExecutor {
     return LouExecResult.done;
   }
 
-  LouExecResult _openSearch(NavigatorState nav, LouAction a, LouUserContext user) {
+  LouExecResult _openSearch(NavigatorState nav, LouAction a, LouUserContext user, List<LouPro> pros) {
     final id = a.param('categorie_id');
     final nom = a.param('categorie_nom');
     if (id == null || nom == null) {
@@ -163,9 +165,19 @@ class LouActionExecutor {
         pays: user.pays,
         accentColor: user.accent,
         clientId: user.uid,
+        // Résultats déjà trouvés par Lou (rattachement métier fiable).
+        initialTechnicians: pros.isEmpty ? null : [for (final p in pros) p.raw],
       ),
     ));
     return LouExecResult.done;
+  }
+
+  /// Fiche existante d'un professionnel trouvé par Lou.
+  void openPro(LouPro pro, LouUserContext user) {
+    navigatorKey.currentState?.push(MaterialPageRoute(
+      settings: const RouteSettings(name: 'fiche_professionnel'),
+      builder: (_) => DetailsTechnicien(tech: pro.raw, accentColor: user.accent),
+    ));
   }
 
   LouExecResult _startSignup(NavigatorState nav, LouAction a) {

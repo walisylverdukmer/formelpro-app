@@ -1,17 +1,29 @@
 import 'lou_action.dart';
+import 'lou_pro.dart';
 
-/// Réponse de Lou (serveur ou mode simplifié).
+/// Réponse de Lou (moteur interne, ou IA externe facultative).
 class LouReply {
   final String text;
   final List<String> suggestions;
   final LouAction? action;
-  final bool degraded;
+
+  /// Professionnels réels trouvés en base, affichés sous la réponse.
+  final List<LouPro> pros;
+
+  /// Faux quand le moteur interne n'a pas compris (l'IA externe, si elle
+  /// est activée, peut alors prendre le relais).
+  final bool understood;
+
+  /// Réponse produite par l'IA externe facultative.
+  final bool fromExternalAi;
 
   const LouReply({
     required this.text,
     this.suggestions = const [],
     this.action,
-    this.degraded = false,
+    this.pros = const [],
+    this.understood = true,
+    this.fromExternalAi = false,
   });
 
   static LouReply fromJson(Map<String, dynamic> json) {
@@ -25,6 +37,7 @@ class LouReply {
           ? rawSugg.whereType<String>().where((s) => s.trim().isNotEmpty).take(4).toList()
           : const [],
       action: LouAction.fromJson(json['action']),
+      fromExternalAi: true,
     );
   }
 }

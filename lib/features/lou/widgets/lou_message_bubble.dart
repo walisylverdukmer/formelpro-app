@@ -59,9 +59,9 @@ class LouMessageBubble extends StatelessWidget {
             message.text,
             style: GoogleFonts.inter(fontSize: 14, color: Colors.white, height: 1.45),
           ),
-          if (message.degraded) ...[
+          if (message.fromExternalAi) ...[
             const SizedBox(height: 6),
-            Text('Mode simplifié',
+            Text('Réponse IA',
                 style: GoogleFonts.inter(fontSize: 11, color: Colors.white38, fontStyle: FontStyle.italic)),
           ],
         ],

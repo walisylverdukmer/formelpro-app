@@ -1,6 +1,9 @@
-// lou-action — exécution des actions de Lou qui modifient des données.
-// Conditions cumulatives : session valide, action signée par lou-chat pour cet
-// utilisateur et non expirée, confirmation explicite, paramètres revalidés.
+// lou-action — actions de Lou qui modifient des données, en deux temps :
+//  1. mode "prepare" : le serveur valide la demande (session, profil complet,
+//     rôle, champs autorisés) et renvoie les paramètres normalisés, signés
+//     pour cet utilisateur (10 min). Rien n'est écrit.
+//  2. mode "execute" (défaut) : action signée et non expirée, confirmation
+//     explicite, paramètres revalidés.
 // L'écriture se fait avec le jeton de l'utilisateur : la RLS s'applique.
 // Aucune suppression, publication ni paiement n'est possible ici.
 import {
@@ -10,6 +13,7 @@ import {
   json,
   rateLimitKey,
   resolveAuth,
+  signAction,
   verifyAction,
 } from "../_shared/lou.ts";
 import { sanitizeProfileUpdate } from "../_shared/lou_actions.ts";
@@ -40,6 +44,24 @@ Deno.serve(async (req) => {
     const type = typeof body.type === "string" ? body.type : "";
     const params = (body.params && typeof body.params === "object" ? body.params : {}) as Record<string, unknown>;
     if (!EXECUTABLE.has(type)) return errorResponse("action_forbidden", 403, "Cette action n'est pas autorisée.");
+
+    if (body.mode === "prepare") {
+      if (!auth.user.profilComplet) {
+        return errorResponse("action_forbidden", 403, "Terminez d'abord votre inscription.");
+      }
+      const clean = sanitizeProfileUpdate(params, auth.user, null);
+      if (!clean) return errorResponse("invalid_params", 400, "Ces informations ne peuvent pas être modifiées ici.");
+      return json({
+        action: {
+          type,
+          params: clean,
+          label: "Mettre à jour mon profil",
+          requires_auth: true,
+          requires_confirmation: true,
+          token: await signAction(auth.user.id, type, clean),
+        },
+      });
+    }
     if (body.confirmed !== true) {
       return errorResponse("confirmation_required", 400, "Une confirmation est nécessaire.");
     }

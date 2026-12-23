@@ -3,28 +3,36 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../engine/external_ai_provider.dart';
+import '../engine/lou_engine.dart';
 import '../models/lou_action.dart';
 import '../models/lou_context.dart';
 import '../models/lou_message.dart';
+import '../models/lou_pro.dart';
 import '../models/lou_reply.dart';
 import 'lou_action_executor.dart';
 import 'lou_api.dart';
 import 'lou_bridge.dart';
-import 'lou_local_engine.dart';
 
 /// Session de conversation avec Lou.
 ///
-/// Mémoire de session uniquement : messages, besoin et actions vivent dans
-/// cet objet, en mémoire. Rien n'est écrit sur l'appareil ni en base. La
-/// session est effacée après [idleTimeout] d'inactivité, à la déconnexion, à
-/// la fermeture de l'application ou sur « Nouvelle conversation ».
+/// Niveau 1 — moteur interne ([LouEngine]) : toujours utilisé, sans IA externe.
+/// Niveau 2 — IA externe facultative : consultée seulement si elle est activée
+/// ET que le moteur interne n'a pas compris ; sa panne est sans effet.
+///
+/// Mémoire de session uniquement : rien n'est écrit sur l'appareil ni en base.
+/// Effacée après [idleTimeout] d'inactivité, à la déconnexion, à la fermeture
+/// de l'application ou sur « Nouvelle conversation ».
 class LouController extends ChangeNotifier {
   LouController({
     LouBackend? backend,
-    this.engine = const LouLocalEngine(),
+    LouEngine? engine,
     DateTime Function()? clock,
     bool listenAuth = true,
+    bool? externalAi,
   })  : backend = backend ?? SupabaseLouBackend(),
+        engine = engine ?? LouEngine(),
+        externalAi = externalAi ?? LouConfig.externalAiEnabled,
         _clock = clock ?? DateTime.now {
     if (listenAuth) _listenAuth();
   }
@@ -35,8 +43,12 @@ class LouController extends ChangeNotifier {
   static const idleTimeout = Duration(minutes: 30);
   static const maxMessages = 40;
 
+  /// Anti-abus : au plus [burstLimit] messages par minute.
+  static const burstLimit = 20;
+
   final LouBackend backend;
-  final LouLocalEngine engine;
+  final LouEngine engine;
+  final bool externalAi;
   final DateTime Function() _clock;
   late final LouActionExecutor executor = LouActionExecutor(backend);
 
@@ -47,18 +59,19 @@ class LouController extends ChangeNotifier {
   bool get loading => _loading;
 
   LouUserContext user = LouUserContext.visitor;
-  List<LouCategory> categories = const [];
+  List<LouCategory> get categories => engine.categories;
+  set categories(List<LouCategory> c) => engine.categories = c;
+
   DateTime? _lastActivity;
+  final List<DateTime> _recent = [];
   int _seq = 0;
   StreamSubscription<AuthState>? _authSub;
 
   // ─── Session ────────────────────────────────────────────────────────────────
 
-  /// À appeler à l'ouverture du panneau : purge une session expirée et
-  /// accueille l'utilisateur.
   void open() {
     expireIfIdle();
-    if (_messages.isEmpty) _addLou(_welcome());
+    if (_messages.isEmpty) _addLou(engine.welcome(user));
   }
 
   void expireIfIdle() {
@@ -68,37 +81,12 @@ class LouController extends ChangeNotifier {
 
   void reset({bool notify = true}) {
     _messages.clear();
+    _recent.clear();
     _lastActivity = null;
     _loading = false;
+    engine.reset();
     LouBridge.clearSessionData();
     if (notify) notifyListeners();
-  }
-
-  LouReply _welcome() {
-    if (!user.connected) {
-      return const LouReply(
-        text: "Bonjour, je suis Lou ! Je vous aide à trouver le bon professionnel "
-            "ou à créer votre compte. De quoi avez-vous besoin aujourd'hui ?",
-        suggestions: ['Mon robinet fuit', 'Une bouteille de gaz', 'Je veux proposer mes services', 'Créer un compte'],
-      );
-    }
-    final hi = user.prenom != null ? 'Bonjour ${user.prenom} !' : 'Bonjour !';
-    if (!user.profilComplet) {
-      return LouReply(
-        text: '$hi Il reste quelques informations pour terminer votre inscription. Je peux vous guider ?',
-        suggestions: const ['Oui, guide-moi', 'À quoi sert chaque champ ?'],
-      );
-    }
-    if (user.isTechnicien) {
-      return LouReply(
-        text: '$hi Que puis-je faire pour vous ?',
-        suggestions: const ['Voir mes missions', 'Modifier mon profil', 'Vérifier mes documents', 'Mes messages'],
-      );
-    }
-    return LouReply(
-      text: "$hi De quoi avez-vous besoin aujourd'hui ?",
-      suggestions: const ["Je n'ai plus de courant", 'Une bouteille de gaz', 'Voir mes demandes', 'Mes messages'],
-    );
   }
 
   // ─── Conversation ───────────────────────────────────────────────────────────
@@ -110,7 +98,18 @@ class LouController extends ChangeNotifier {
     _messages.add(LouMessage(id: _id(), author: LouAuthor.user,
         text: text.length > 800 ? text.substring(0, 800) : text));
     _touch();
+    if (_tooFast()) {
+      _addLou(const LouReply(text: 'Vous allez un peu vite ! Patientez quelques secondes puis réessayez.'));
+      return;
+    }
     await _ask(text);
+  }
+
+  bool _tooFast() {
+    final now = _clock();
+    _recent.removeWhere((t) => now.difference(t) > const Duration(minutes: 1));
+    _recent.add(now);
+    return _recent.length > burstLimit;
   }
 
   /// Renvoie la question qui a échoué (le message d'erreur est retiré).
@@ -124,13 +123,18 @@ class LouController extends ChangeNotifier {
     _loading = true;
     notifyListeners();
     try {
-      final reply = await backend.chat(_messages, page: LouBridge.currentPage);
+      var reply = await engine.process(text, user);
+      if (!reply.understood && externalAi) reply = await _externalOr(reply);
       _addLou(reply);
-    } on LouException catch (e) {
-      _handleError(e, text);
     } catch (e) {
       debugPrint('[Lou] erreur inattendue : $e');
-      _handleError(const LouException(LouErrorKind.server, 'Une erreur est survenue.'), text);
+      _messages.add(LouMessage(
+        id: _id(),
+        author: LouAuthor.lou,
+        text: 'Une erreur est survenue. Réessayez.',
+        isError: true,
+        retryText: text,
+      ));
     } finally {
       _loading = false;
       _touch();
@@ -138,35 +142,14 @@ class LouController extends ChangeNotifier {
     }
   }
 
-  void _handleError(LouException e, String text) {
-    // Serveur ou IA injoignable : le mode simplifié prend le relais.
-    if (e.kind == LouErrorKind.offline || e.kind == LouErrorKind.aiUnavailable) {
-      final local = engine.answer(text, user, categories);
-      if (local != null) {
-        _addLou(local);
-        return;
-      }
+  /// IA externe facultative : en cas d'échec, on garde la réponse interne.
+  Future<LouReply> _externalOr(LouReply internal) async {
+    try {
+      return await backend.chat(_messages, page: LouBridge.currentPage);
+    } catch (e) {
+      debugPrint('[Lou] IA externe indisponible, moteur interne conservé : $e');
+      return internal;
     }
-    if (e.kind == LouErrorKind.sessionExpired) {
-      _messages.add(LouMessage(
-        id: _id(),
-        author: LouAuthor.lou,
-        text: e.message,
-        isError: true,
-        retryText: text,
-        action: const LouAction(type: 'open_page', params: {'page': 'connexion'}, label: 'Me reconnecter'),
-      ));
-      return;
-    }
-    _messages.add(LouMessage(
-      id: _id(),
-      author: LouAuthor.lou,
-      text: e.kind == LouErrorKind.offline || e.kind == LouErrorKind.aiUnavailable
-          ? "${e.message} Je n'ai pas pu comprendre votre demande sans connexion."
-          : e.message,
-      isError: true,
-      retryText: e.kind == LouErrorKind.badRequest ? null : text,
-    ));
   }
 
   void _addLou(LouReply r) {
@@ -176,7 +159,8 @@ class LouController extends ChangeNotifier {
       text: r.text,
       action: r.action,
       suggestions: r.suggestions,
-      degraded: r.degraded,
+      pros: r.pros,
+      fromExternalAi: r.fromExternalAi,
     ));
     while (_messages.length > maxMessages) {
       _messages.removeAt(0);
@@ -193,7 +177,7 @@ class LouController extends ChangeNotifier {
     Future<bool> Function(LouAction) confirm, {
     void Function(LouAction)? beforeExecute,
   }) async {
-    final a = msg.action;
+    var a = msg.action;
     if (a == null || msg.actionState == LouActionState.running || msg.actionState == LouActionState.done) {
       return null;
     }
@@ -205,6 +189,20 @@ class LouController extends ChangeNotifier {
       ));
       return LouExecResult.needsAuth;
     }
+    msg.actionState = LouActionState.running;
+    notifyListeners();
+    try {
+      // Les modifications sont d'abord validées par le serveur : la
+      // confirmation porte sur ce que le serveur acceptera réellement.
+      if (a.isServerSide && a.token == null) a = await backend.prepare(a);
+    } on LouException catch (e) {
+      return _fail(msg, e.message);
+    } catch (e) {
+      return _fail(msg, "L'action n'a pas pu être préparée.");
+    }
+    // Pas d'indicateur de chargement pendant que la personne décide.
+    msg.actionState = LouActionState.idle;
+    notifyListeners();
     if (a.mustConfirm && !await confirm(a)) {
       msg.actionState = LouActionState.cancelled;
       _addLou(const LouReply(text: "Très bien, je n'ai rien fait. Autre chose ?"));
@@ -215,7 +213,7 @@ class LouController extends ChangeNotifier {
     beforeExecute?.call(a);
     LouExecResult result;
     try {
-      result = await executor.run(a, user);
+      result = await executor.run(a, user, pros: _prosFor(msg));
     } on LouException catch (e) {
       result = LouExecResult(LouExecStatus.failed, e.message);
     } catch (e) {
@@ -237,6 +235,19 @@ class LouController extends ChangeNotifier {
     return result;
   }
 
+  LouExecResult _fail(LouMessage msg, String message) {
+    msg.actionState = LouActionState.failed;
+    _addLou(LouReply(text: message));
+    return LouExecResult(LouExecStatus.failed, message);
+  }
+
+  /// Liste complète de la dernière recherche, pour « Voir les professionnels ».
+  List<LouPro> _prosFor(LouMessage msg) =>
+      engine.ctx.lastResults.isNotEmpty ? engine.ctx.lastResults : msg.pros;
+
+  /// Ouvre la fiche existante d'un professionnel trouvé par Lou.
+  void openPro(LouPro pro) => executor.openPro(pro, user);
+
   // ─── Contexte utilisateur ───────────────────────────────────────────────────
 
   void _listenAuth() {
@@ -251,7 +262,7 @@ class LouController extends ChangeNotifier {
         }
       });
       if (auth.currentUser != null) unawaited(refreshUser());
-      unawaited(loadCategories());
+      unawaited(engine.loadCategories());
     } catch (e) {
       debugPrint('[Lou] Supabase indisponible : $e');
     }
@@ -267,7 +278,7 @@ class LouController extends ChangeNotifier {
     try {
       final p = await db
           .from('utilisateurs')
-          .select('role, pays, a_complete_profil, prenom')
+          .select('role, pays, a_complete_profil, prenom, ville, commune')
           .eq('id', uid)
           .maybeSingle();
       user = LouUserContext.fromProfile(uid, p);
@@ -275,20 +286,6 @@ class LouController extends ChangeNotifier {
       user = LouUserContext.fromProfile(uid, null);
     }
     notifyListeners();
-  }
-
-  Future<void> loadCategories() async {
-    try {
-      final rows = await Supabase.instance.client
-          .from('categories_services')
-          .select('id, nom, slug')
-          .eq('est_valide', true)
-          .order('ordre_affichage')
-          .limit(80);
-      categories = rows.map(LouCategory.fromJson).whereType<LouCategory>().toList();
-    } catch (e) {
-      debugPrint('[Lou] catégories indisponibles : $e');
-    }
   }
 
   void _touch() => _lastActivity = _clock();

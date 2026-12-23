@@ -8,8 +8,16 @@ import '../models/lou_message.dart';
 import '../models/lou_reply.dart';
 
 /// Accès au serveur de Lou. Abstrait pour pouvoir être simulé en test.
+/// - [chat] : IA externe facultative (lou-chat), désactivée par défaut.
+/// - [prepare] / [execute] : modifications confirmées (lou-action), qui
+///   restent l'autorité serveur (session, droits, champs autorisés, RLS).
 abstract class LouBackend {
   Future<LouReply> chat(List<LouMessage> history, {required String page});
+
+  /// Fait valider l'action par le serveur, qui renvoie les paramètres
+  /// normalisés et une signature à usage unique (10 min).
+  Future<LouAction> prepare(LouAction action);
+
   Future<String> execute(LouAction action);
 }
 
@@ -39,8 +47,23 @@ class SupabaseLouBackend implements LouBackend {
   }
 
   @override
+  Future<LouAction> prepare(LouAction action) async {
+    final data = await _invoke('lou-action', {
+      'mode': 'prepare',
+      'type': action.type,
+      'params': action.params,
+    });
+    final validated = LouAction.fromJson(data['action']);
+    if (validated == null || validated.token == null) {
+      throw const LouException(LouErrorKind.forbidden, "Cette modification n'est pas possible.");
+    }
+    return validated;
+  }
+
+  @override
   Future<String> execute(LouAction action) async {
     final data = await _invoke('lou-action', {
+      'mode': 'execute',
       'type': action.type,
       'params': action.params,
       'token': action.token,

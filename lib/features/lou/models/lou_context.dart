@@ -10,6 +10,10 @@ class LouUserContext {
   final bool profilComplet;
   final String? prenom;
 
+  /// Lieu du profil (pour ne pas redemander « où êtes-vous ? »).
+  final String? ville;
+  final String? commune;
+
   const LouUserContext({
     required this.connected,
     this.uid,
@@ -17,6 +21,8 @@ class LouUserContext {
     this.pays = 'CIV',
     this.profilComplet = false,
     this.prenom,
+    this.ville,
+    this.commune,
   });
 
   static const visitor = LouUserContext(connected: false);
@@ -30,7 +36,14 @@ class LouUserContext {
     final role = p?['role'];
     final pays = p?['pays'];
     final prenom = p?['prenom'];
+    String? s(String k) {
+      final v = p?[k];
+      return v is String && v.trim().isNotEmpty ? v.trim() : null;
+    }
+
     return LouUserContext(
+      ville: s('ville'),
+      commune: s('commune'),
       connected: true,
       uid: uid,
       role: role == 'technicien' ? 'technicien' : 'client',

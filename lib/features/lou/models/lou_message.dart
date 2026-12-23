@@ -1,4 +1,5 @@
 import 'lou_action.dart';
+import 'lou_pro.dart';
 
 enum LouAuthor { user, lou }
 
@@ -14,8 +15,11 @@ class LouMessage {
   final LouAction? action;
   final List<String> suggestions;
 
-  /// Réponse produite par le mode simplifié (sans IA).
-  final bool degraded;
+  /// Professionnels réels trouvés en base.
+  final List<LouPro> pros;
+
+  /// Réponse produite par l'IA externe facultative (sinon : moteur interne).
+  final bool fromExternalAi;
 
   /// Message d'erreur : le texte est l'explication, [retryText] le message
   /// utilisateur à renvoyer si l'on réessaie.
@@ -31,7 +35,8 @@ class LouMessage {
     DateTime? at,
     this.action,
     this.suggestions = const [],
-    this.degraded = false,
+    this.pros = const [],
+    this.fromExternalAi = false,
     this.isError = false,
     this.retryText,
     this.actionState = LouActionState.idle,
@@ -39,6 +44,6 @@ class LouMessage {
 
   bool get isUser => author == LouAuthor.user;
 
-  /// Format attendu par lou-chat.
+  /// Format attendu par l'IA externe (lou-chat).
   Map<String, String> toApi() => {'role': isUser ? 'user' : 'lou', 'text': text};
 }

@@ -5,12 +5,14 @@ import 'package:formelpro/services/notification_router.dart';
 
 import '../models/lou_action.dart';
 import '../models/lou_message.dart';
+import '../models/lou_pro.dart';
 import '../services/lou_bridge.dart';
 import '../services/lou_controller.dart';
 import '../widgets/lou_action_widgets.dart';
 import '../widgets/lou_avatar.dart';
 import '../widgets/lou_input_bar.dart';
 import '../widgets/lou_message_bubble.dart';
+import '../widgets/lou_pro_cards.dart';
 
 /// Ouvre la discussion avec Lou par-dessus la page courante.
 Future<void> showLouChat([LouController? controller]) async {
@@ -84,6 +86,12 @@ class _LouChatSheetState extends State<LouChatSheet> {
         if (!a.isServerSide && mounted) Navigator.of(context).pop();
       },
     );
+  }
+
+  // La fiche s'ouvre à la place du panneau ; la conversation est conservée.
+  void _openPro(LouPro pro) {
+    Navigator.of(context).pop();
+    _c.openPro(pro);
   }
 
   Future<void> _newConversation() async {
@@ -176,6 +184,8 @@ class _LouChatSheetState extends State<LouChatSheet> {
 
   Widget _buildMessage(LouMessage m, Color accent, {required bool isLastLou}) {
     final footer = <Widget>[
+      if (m.pros.isNotEmpty)
+        LouProCards(pros: m.pros, accent: accent, onOpen: _openPro),
       if (m.action != null && m.actionState != LouActionState.cancelled)
         LouActionButton(
           action: m.action!,

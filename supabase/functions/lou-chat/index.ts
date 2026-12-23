@@ -1,4 +1,8 @@
-// lou-chat — conversation avec Lou.
+// lou-chat — IA externe FACULTATIVE de Lou (niveau 2).
+// Lou fonctionne sans elle : le moteur interne tourne dans l'application.
+// Désactivée par défaut : sans secret LOU_AI_PROVIDER (ex. "gemini"), la
+// fonction répond 503 ai_disabled immédiatement, sans appel externe ni coût.
+// Un nouveau fournisseur (Groq…) s'ajoute dans PROVIDERS.
 // Sans état : la mémoire de session vit dans l'application et n'est jamais
 // enregistrée ici. Rien n'est écrit en base hormis un compteur anonyme
 // d'appels (limitation), sans contenu de message.
@@ -22,6 +26,7 @@ const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-2.5-flash";
 const MAX_HISTORY = 12;
 const MAX_MESSAGE = 800;
 const GEMINI_TIMEOUT_MS = 20_000;
+const PROVIDER_NAME = (Deno.env.get("LOU_AI_PROVIDER") ?? "none").trim().toLowerCase();
 
 interface InMessage {
   role: "user" | "lou";
@@ -124,9 +129,24 @@ async function finalizeAction(
   return action;
 }
 
+/** Fournisseur d'IA externe interchangeable. */
+interface AiProvider {
+  available(): boolean;
+  complete(system: string, messages: InMessage[]): Promise<Record<string, unknown>>;
+}
+
+const PROVIDERS: Record<string, AiProvider> = {
+  gemini: { available: () => GEMINI_KEY !== "", complete: callGemini },
+};
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return errorResponse("method_not_allowed", 405, "Méthode non autorisée.");
+
+  const provider = PROVIDERS[PROVIDER_NAME];
+  if (!provider || !provider.available()) {
+    return errorResponse("ai_disabled", 503, "L'assistant externe n'est pas activé.");
+  }
 
   try {
     const auth = await resolveAuth(req);
@@ -150,16 +170,14 @@ Deno.serve(async (req) => {
     if (!messages) return errorResponse("bad_request", 400, "Message vide ou trop long.");
     const page = cleanText((body?.context as Record<string, unknown> | undefined)?.page, 60) ?? "";
 
-    if (!GEMINI_KEY) return errorResponse("ai_unavailable", 503, "Lou est momentanément indisponible.");
-
     const categories = await loadCategories(auth.db);
     const userText = messages.filter((m) => m.role === "user").map((m) => m.text).join("\n");
 
     let out: Record<string, unknown>;
     try {
-      out = await callGemini(buildSystemPrompt(auth.user, categories, page), messages);
+      out = await provider.complete(buildSystemPrompt(auth.user, categories, page), messages);
     } catch (e) {
-      console.error("[lou-chat] Gemini:", e instanceof Error ? e.message : e);
+      console.error(`[lou-chat] ${PROVIDER_NAME}:`, e instanceof Error ? e.message : e);
       return errorResponse("ai_unavailable", 503, "Lou est momentanément indisponible.");
     }
 

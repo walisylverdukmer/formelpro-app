@@ -50,3 +50,8 @@ $$;
 
 REVOKE ALL ON FUNCTION public.lou_rate_limit_hit(text, integer, integer) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.lou_rate_limit_hit(text, integer, integer) TO service_role;
+
+-- Supabase accorde par défaut EXECUTE/ALL aux rôles anon et authenticated :
+-- on les retire explicitement (seule l'Edge Function, en service_role, y accède).
+REVOKE EXECUTE ON FUNCTION public.lou_rate_limit_hit(text, integer, integer) FROM anon, authenticated;
+REVOKE ALL ON TABLE public.lou_rate_limits FROM anon, authenticated;
