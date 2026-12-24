@@ -1,5 +1,10 @@
 {
   "outputDirectory": "build/web",
+  "git": {
+    "deploymentEnabled": {
+      "main": false
+    }
+  },
   "cleanUrls": true,
   "headers": [
     {
