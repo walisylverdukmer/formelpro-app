@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'ongere_logo.dart';
+
 // =============================================================================
 // ERREUR CHARGEMENT PROFIL — session valide mais profil non récupéré
 // (réseau, délai dépassé, RLS). Utilisé par AuthGate.
@@ -86,6 +88,61 @@ class ErreurAffichage extends StatelessWidget {
             textAlign: TextAlign.center,
             textDirection: TextDirection.ltr,
             style: TextStyle(color: Colors.white70, fontSize: 14),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// ERREUR DE DÉMARRAGE — l'initialisation (Supabase) a échoué avant l'affichage
+// de l'application. Application autonome : MaterialApp propre, sans réseau.
+// =============================================================================
+class DemarrageErreurApp extends StatelessWidget {
+  const DemarrageErreurApp({super.key, required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'OnGère',
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        backgroundColor: const Color(0xFF0F172A),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const OnGereLogo(height: 72),
+                const SizedBox(height: 28),
+                Text(
+                  "Impossible d'ouvrir OnGère pour le moment",
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                      fontSize: 17, fontWeight: FontWeight.w600, color: Colors.white),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  "Vérifiez votre connexion Internet puis réessayez.",
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.inter(fontSize: 14, color: Colors.white70, height: 1.6),
+                ),
+                const SizedBox(height: 24),
+                ElevatedButton(
+                  onPressed: onRetry,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFE67E22),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  child: const Text("Réessayer"),
+                ),
+              ],
+            ),
           ),
         ),
       ),

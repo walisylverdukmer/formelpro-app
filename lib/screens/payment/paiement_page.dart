@@ -343,7 +343,7 @@ class _PaiementPageState extends State<PaiementPage> {
           ),
           const SizedBox(height: 12),
           _buildStep("1", "Composez ${op['code']} sur votre téléphone"),
-          _buildStep("2", "Envoyez $montant FCFA au numéro FormelPro"),
+          _buildStep("2", "Envoyez $montant FCFA au numéro OnGère"),
           _buildStep("3", "Notez la référence de la transaction"),
           _buildStep("4", "Entrez-la ci-dessous et confirmez"),
         ],

@@ -142,7 +142,7 @@ class _AdminPrestatairesPageState extends State<AdminPrestatairesPage> {
         'is_suspendu' => v ? 'Compte suspendu' : 'Compte réactivé',
         'is_premium' => v ? 'Premium activé' : 'Premium retiré',
         'is_identite_verifiee' => v ? 'Badge Vérifié accordé' : 'Badge Vérifié retiré',
-        'is_reference_formelpro' => v ? '⭐ Référencement FormelPro accordé' : 'Référencement retiré',
+        'is_reference_formelpro' => v ? '⭐ Référencement OnGère accordé' : 'Référencement retiré',
         _ => 'Mis à jour',
       };
 
@@ -489,7 +489,7 @@ class _ActionsSheet extends StatelessWidget {
             color: const Color(0xFF3B82F6),
             onTap: isProcessing ? null : () => onToggle('is_identite_verifiee', !isVerifie)),
         _Row(icon: isRef ? Icons.star_rounded : Icons.star_outline_rounded,
-            label: isRef ? 'Retirer le référencement FormelPro' : '⭐ Référencer FormelPro',
+            label: isRef ? 'Retirer le référencement OnGère' : '⭐ Référencer OnGère',
             color: Colors.amber,
             onTap: isProcessing ? null : () => onToggle('is_reference_formelpro', !isRef)),
         const SizedBox(height: 8),

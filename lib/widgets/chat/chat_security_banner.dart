@@ -28,7 +28,7 @@ class ChatSecurityBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Conversation sécurisée FormelPro',
+                  'Conversation sécurisée OnGère',
                   style: GoogleFonts.inter(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,

@@ -179,7 +179,7 @@ class _AdminNotificationsPageState extends State<AdminNotificationsPage> {
             maxLength: 60,
             onChanged: (_) => setState(() => _showPreview = false),
             decoration: InputDecoration(
-              hintText: 'ex: FormelPro — Nouveauté',
+              hintText: 'ex: OnGère — Nouveauté',
               hintStyle: GoogleFonts.inter(color: Colors.white24, fontSize: 13),
               filled: true,
               fillColor: Colors.white.withValues(alpha: 0.05),

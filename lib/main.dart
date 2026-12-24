@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:formelpro/widgets/ongere_logo.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -56,14 +57,32 @@ Future<void> main() async {
     }
   }
 
-  await Supabase.initialize(
-    url: supabaseUrl,
-    anonKey: supabaseAnonKey,
-    authOptions: const FlutterAuthClientOptions(
-      authFlowType: AuthFlowType.pkce,
-    ),
-  );
+  await _startApp(supabaseUrl, supabaseAnonKey);
+}
 
+const _initTimeout = Duration(seconds: 12);
+
+// Supabase restaure la session et, au retour d'une connexion Google,
+// échange le code d'autorisation (appel réseau). Délai borné et erreur
+// affichée avec « Réessayer » : l'ouverture ne reste jamais bloquée en silence.
+Future<void> _startApp(String url, String anonKey) async {
+  try {
+    await Supabase.initialize(
+      url: url,
+      anonKey: anonKey,
+      authOptions: const FlutterAuthClientOptions(
+        authFlowType: AuthFlowType.pkce,
+      ),
+    ).timeout(_initTimeout);
+  } on TimeoutException {
+    // Initialisation lente (réseau) : le client est déjà créé, la session se
+    // finalise en arrière-plan et l'entrée Web suit ses changements.
+    debugPrint('[Supabase] initialisation lente, poursuite en arrière-plan');
+  } catch (e) {
+    debugPrint('[Supabase] initialisation impossible : $e');
+    runApp(DemarrageErreurApp(onRetry: () => _startApp(url, anonKey)));
+    return;
+  }
   runApp(const FormelProApp());
 }
 
@@ -97,17 +116,7 @@ class FormelProApp extends StatefulWidget {
 class _FormelProAppState extends State<FormelProApp> with WidgetsBindingObserver {
   // Resolves the initial widget based on the web URL path.
   // On mobile, always returns AuthGate (no URL routing).
-  Widget get _home {
-    if (!kIsWeb) return const SplashScreen();
-    final session = Supabase.instance.client.auth.currentSession;
-    if (session != null) return const AuthGate();
-    final path = Uri.base.path;
-    return switch (path) {
-      '/' || '' => const LandingPage(),
-      '/login' => const PageConnexionPrincipale(),
-      _ => const AuthGate(),
-    };
-  }
+  Widget get _home => kIsWeb ? const _WebEntry() : const SplashScreen();
 
   @override
   void initState() {
@@ -150,7 +159,7 @@ class _FormelProAppState extends State<FormelProApp> with WidgetsBindingObserver
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'FormelPro',
+      title: 'OnGère',
       debugShowCheckedModeBanner: false,
       navigatorKey: navigatorKey,
       navigatorObservers: [_louRouteObserver],
@@ -175,6 +184,30 @@ class _FormelProAppState extends State<FormelProApp> with WidgetsBindingObserver
         scaffoldBackgroundColor: const Color(0xFFF8FAFC),
       ),
       home: _home,
+    );
+  }
+}
+
+// =============================================================================
+// ENTRÉE WEB — page publique ou espace connecté selon la session, y compris
+// quand la connexion Google se termine après l'affichage (réseau lent).
+// =============================================================================
+class _WebEntry extends StatelessWidget {
+  const _WebEntry();
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = Supabase.instance.client.auth;
+    return StreamBuilder<AuthState>(
+      stream: auth.onAuthStateChange,
+      builder: (context, _) {
+        if (auth.currentSession != null) return const AuthGate();
+        return switch (Uri.base.path) {
+          '/' || '' => const LandingPage(),
+          '/login' => const PageConnexionPrincipale(),
+          _ => const AuthGate(),
+        };
+      },
     );
   }
 }
@@ -283,12 +316,10 @@ class _AuthGateState extends State<AuthGate> {
             final data = profileSnapshot.data;
 
             if (data == null) {
-              final provider =
-                  session.user.appMetadata['provider'] as String? ?? '';
-              if (provider == 'google') {
-                return const GoogleOnboardingPage();
-              }
-              return const PageConnexionPrincipale();
+              // Connecté mais sans fiche utilisateur (Google, ou inscription
+              // e-mail interrompue) : on crée le profil au lieu de renvoyer
+              // vers la connexion, ce qui bouclait.
+              return const GoogleOnboardingPage();
             }
 
             final bool aCompleteProfil = data['a_complete_profil'] == true;
@@ -322,22 +353,12 @@ class _LoadingScreen extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Image.asset(
-              'assets/images/logo.png',
-              width: 80,
-              height: 80,
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => const Icon(
-                Icons.handyman_rounded,
-                size: 80,
-                color: Color(0xFFE67E22),
-              ),
-            ),
+            const OnGereLogo(height: 80),
             const SizedBox(height: 28),
             const CircularProgressIndicator(color: Color(0xFFE67E22), strokeWidth: 3),
             const SizedBox(height: 20),
             Text(
-              "Chargement de FormelPro...",
+              "Chargement en cours…",
               style: GoogleFonts.inter(color: Colors.white70, fontSize: 14, letterSpacing: 0.5),
             ),
           ],

@@ -227,7 +227,7 @@ class _DemandServiceDomestiquePageState
                             color: const Color(0xFF0F172A))),
                     const SizedBox(height: 4),
                     Text(
-                      'Ces profils accèdent à votre domicile. FormelPro effectue une vérification d\'identité et une enquête de moralité avant toute mise en relation.',
+                      'Ces profils accèdent à votre domicile. OnGère effectue une vérification d\'identité et une enquête de moralité avant toute mise en relation.',
                       style: GoogleFonts.inter(
                           fontSize: 12,
                           color: const Color(0xFF64748B),

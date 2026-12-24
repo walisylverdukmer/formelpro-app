@@ -30,7 +30,7 @@ void showCountryWelcomeModal(
             ),
             const SizedBox(height: 20),
             Text(
-              isCI ? "FormelPro Côte d'Ivoire" : "FormelPro Cameroun",
+              isCI ? "OnGère Côte d'Ivoire" : "OnGère Cameroun",
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 18,

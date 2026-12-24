@@ -3,13 +3,12 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:formelpro/widgets/ongere_logo.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'choix_profil.dart';
-import 'google_onboarding_page.dart';
 import 'reset_password_page.dart';
-import 'package:formelpro/screens/dashboard/main_dashboard.dart';
-import 'package:formelpro/screens/complete_profil_page.dart';
+import 'package:formelpro/main.dart' show AuthGate;
 import 'package:formelpro/screens/public/landing_page.dart';
 import 'package:formelpro/widgets/google_sign_in_button.dart';
 
@@ -42,36 +41,18 @@ class _PageConnexionPrincipaleState extends State<PageConnexionPrincipale> {
   Future<void> _onAuthChange(AuthState data) async {
     if (!mounted || _hasNavigated) return;
     if (data.event != AuthChangeEvent.signedIn) return;
-    final user = data.session?.user;
-    if (user == null) return;
+    if (data.session?.user == null) return;
+    _goToApp();
+  }
+
+  // Une seule destination après connexion : AuthGate choisit l'écran
+  // (tableau de bord, fin d'inscription, création du profil) et gère les
+  // délais réseau avec « Réessayer ». Évite deux navigations concurrentes.
+  void _goToApp() {
+    if (!mounted || _hasNavigated) return;
     _hasNavigated = true;
-
-    try {
-      final response = await supabase
-          .from('utilisateurs')
-          .select('role, pays, a_complete_profil')
-          .eq('id', user.id)
-          .maybeSingle();
-
-      if (!mounted) return;
-      if (response == null) {
-        Navigator.of(context).pushAndRemoveUntil(
-          _fadeRoute(const GoogleOnboardingPage()), (r) => false);
-      } else if (response['a_complete_profil'] == true) {
-        Navigator.of(context).pushAndRemoveUntil(
-          _fadeRoute(const MainDashboardPage()), (r) => false);
-      } else {
-        Navigator.of(context).pushAndRemoveUntil(
-          _fadeRoute(CompleteProfilPage(
-            role: response['role'] ?? 'client',
-            paysCode: response['pays'] ?? 'CIV',
-          )),
-          (r) => false,
-        );
-      }
-    } catch (e) {
-      debugPrint('Post-auth navigation error: $e');
-    }
+    Navigator.of(context).pushAndRemoveUntil(
+      _fadeRoute(const AuthGate()), (r) => false);
   }
 
   @override
@@ -96,28 +77,7 @@ class _PageConnexionPrincipaleState extends State<PageConnexionPrincipale> {
         email: _emailController.text.trim(),
         password: _passwordController.text.trim(),
       );
-      if (res.user != null) {
-        final response = await supabase
-            .from('utilisateurs')
-            .select('role, pays, a_complete_profil')
-            .eq('id', res.user!.id)
-            .single();
-        final bool aCompleteProfil = response['a_complete_profil'] ?? false;
-        final String role = response['role'] ?? 'client';
-        final String paysCode = response['pays'] ?? 'CIV';
-        if (mounted && !_hasNavigated) {
-          _hasNavigated = true;
-          if (aCompleteProfil) {
-            Navigator.of(context).pushAndRemoveUntil(
-              _fadeRoute(const MainDashboardPage()), (r) => false);
-          } else {
-            Navigator.of(context).pushAndRemoveUntil(
-              _fadeRoute(CompleteProfilPage(role: role, paysCode: paysCode)),
-              (r) => false,
-            );
-          }
-        }
-      }
+      if (res.user != null) _goToApp();
     } on AuthException catch (error) {
       setState(() => _errorMessage = _translateError(error.message));
     } catch (error) {
@@ -253,28 +213,8 @@ class _PageConnexionPrincipaleState extends State<PageConnexionPrincipale> {
   Widget _buildBrand() {
     return Column(
       children: [
-        Image.asset(
-          'assets/images/logo.png',
-          width: 72,
-          height: 72,
-          fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => const Icon(
-            Icons.handyman_rounded,
-            size: 72,
-            color: Color(0xFFE67E22),
-          ),
-        ),
-        const SizedBox(height: 14),
-        Text(
-          'FormelPro',
-          textAlign: TextAlign.center,
-          style: GoogleFonts.poppins(
-            fontSize: 30,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-          ),
-        ),
-        const SizedBox(height: 4),
+        const OnGereLogo(height: 88),
+        const SizedBox(height: 8),
         Text(
           "L'excellence à votre portée",
           textAlign: TextAlign.center,

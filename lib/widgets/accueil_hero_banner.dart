@@ -38,7 +38,7 @@ class _AccueilHeroBannerState extends State<AccueilHeroBanner> {
     ),
     _HeroSlide(
       title: 'Prestataires vérifiés\nidentité validée',
-      subtitle: 'Chaque profil contrôlé par FormelPro',
+      subtitle: 'Chaque profil contrôlé par OnGère',
       cta: 'Découvrir',
       icon: Icons.verified_rounded,
     ),

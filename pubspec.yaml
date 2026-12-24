@@ -1,5 +1,5 @@
 name: formelpro
-description: "Application professionnelle FormelPro - Solution Makers Sarl"
+description: "Application professionnelle OnGère - Solution Makers Sarl"
 publish_to: 'none'
 
 version: 1.0.0+1
@@ -64,6 +64,7 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/images/logo/logo_ongere.png
     - assets/images/categories/
     - assets/images/metiers/
     - assets/images/onboarding/

@@ -6,7 +6,20 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="description" content="FormelPro — Mise en relation géolocalisée entre clients et techniciens certifiés. Côte d'Ivoire & Cameroun.">
+  <meta name="description" content="OnGère — Mise en relation géolocalisée entre clients et techniciens certifiés. Côte d'Ivoire & Cameroun.">
+
+  <!-- Aperçu de partage (réseaux sociaux, messageries) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="OnGère">
+  <meta property="og:title" content="OnGère">
+  <meta property="og:description" content="Mise en relation géolocalisée entre clients et techniciens certifiés. Côte d'Ivoire & Cameroun.">
+  <meta property="og:image" content="https://formelpro-app.vercel.app/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="fr_FR">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="OnGère">
+  <meta name="twitter:image" content="https://formelpro-app.vercel.app/og-image.png">
 
   <!-- Cache invalidation — force no-cache sur les ressources critiques -->
   <meta http-equiv="Cache-Control" content="no-store, must-revalidate">
@@ -17,17 +30,16 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="FormelPro">
+  <meta name="apple-mobile-web-app-title" content="OnGère">
   <meta name="theme-color" content="#E67E22">
   <meta name="msapplication-TileColor" content="#0F172A">
 
   <!-- Icons -->
-  <link rel="apple-touch-icon" sizes="192x192" href="icons/Icon-192.png">
-  <link rel="apple-touch-icon" sizes="512x512" href="icons/Icon-512.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/Icon-192.png">
   <link rel="icon" type="image/png" href="favicon.png">
 
-  <title>FormelPro</title>
+  <title>OnGère</title>
   <link rel="manifest" href="manifest.json">
 
   <style>
@@ -46,10 +58,34 @@
       transition: opacity 0.5s ease;
     }
     #splash-screen img {
-      width: 110px;
-      height: 110px;
+      width: 220px;
+      max-width: 70vw;
+      height: auto;
+      aspect-ratio: 2 / 1;
       object-fit: contain;
-      border-radius: 20px;
+    }
+    #splash-screen .splash-help {
+      display: none;
+      margin-top: 28px;
+      max-width: 320px;
+      padding: 0 24px;
+      text-align: center;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      color: rgba(255,255,255,0.75);
+    }
+    #splash-screen .splash-help button {
+      margin-top: 16px;
+      background: #E67E22;
+      color: #ffffff;
+      border: none;
+      padding: 10px 22px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
     }
     #splash-screen .splash-title {
       margin-top: 18px;
@@ -60,7 +96,7 @@
       letter-spacing: 2px;
     }
     #splash-screen .splash-sub {
-      margin-top: 6px;
+      margin-top: 14px;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       font-size: 13px;
       color: rgba(255,255,255,0.55);
@@ -194,24 +230,27 @@
 
   <!-- ── Bannière mise à jour automatique ── -->
   <div id="fp-update-banner">
-    <div class="upd-msg">🔄 <span>Nouvelle version FormelPro</span> disponible</div>
+    <div class="upd-msg">🔄 <span>Nouvelle version OnGère</span> disponible</div>
     <button id="fp-update-refresh" onclick="window.location.reload()">Actualiser</button>
     <button id="fp-update-dismiss">✕</button>
   </div>
 
   <!-- Splash screen (visible avant le chargement Flutter) -->
   <div id="splash-screen">
-    <img src="logo.png" alt="FormelPro">
-    <div class="splash-title">FORMELPRO</div>
+    <img src="logo.png" alt="OnGère" width="220" height="110">
     <div class="splash-sub">L'excellence à votre portée</div>
-    <div class="splash-spinner"></div>
+    <div class="splash-spinner" id="splash-spinner"></div>
+    <div class="splash-help" id="splash-help" role="alert">
+      <div id="splash-help-msg">Le chargement prend plus de temps que prévu.</div>
+      <button type="button" onclick="window.location.reload()">Réessayer</button>
+    </div>
   </div>
 
   <!-- Bannière installation PWA -->
   <div id="pwa-banner">
-    <img src="logo.png" alt="FormelPro">
+    <img src="icons/Icon-192.png" alt="OnGère">
     <div class="pwa-text">
-      <strong>Installer FormelPro</strong>
+      <strong>Installer OnGère</strong>
       <span>Accès rapide depuis votre écran d'accueil</span>
     </div>
     <button id="pwa-install-btn">Installer</button>
@@ -335,6 +374,41 @@
 
 
     // ══════════════════════════════════════════════════════════════
+    //  SURVEILLANCE DU DÉMARRAGE — jamais d'écran bloqué en silence
+    //  Hors ligne, chargement trop long ou erreur : message + Réessayer.
+    // ══════════════════════════════════════════════════════════════
+    (function () {
+      var started = false;
+      window.addEventListener('flutter-first-frame', function () { started = true; });
+
+      function showHelp(msg) {
+        if (started) return;
+        var help = document.getElementById('splash-help');
+        var text = document.getElementById('splash-help-msg');
+        var spin = document.getElementById('splash-spinner');
+        if (!help) return;
+        if (text && msg) text.textContent = msg;
+        help.style.display = 'block';
+        if (spin && msg !== MSG_SLOW) spin.style.display = 'none';
+      }
+
+      var MSG_SLOW = 'Le chargement prend plus de temps que prévu. Votre connexion semble lente.';
+      var MSG_OFFLINE = 'Vous semblez hors connexion. OnGère se rechargera dès le retour du réseau.';
+      var MSG_ERROR = "OnGère n'a pas pu démarrer. Vérifiez votre connexion puis réessayez.";
+
+      window.ongereBootError = function () { showHelp(MSG_ERROR); };
+
+      setTimeout(function () { showHelp(MSG_SLOW); }, 15000);
+
+      if (navigator.onLine === false) showHelp(MSG_OFFLINE);
+      window.addEventListener('offline', function () { showHelp(MSG_OFFLINE); });
+      window.addEventListener('online', function () {
+        if (!started) window.location.reload();
+      });
+    })();
+
+
+    // ══════════════════════════════════════════════════════════════
     //  SPLASH SCREEN
     // ══════════════════════════════════════════════════════════════
     window.addEventListener('flutter-first-frame', function () {
@@ -347,72 +421,134 @@
 
 
     // ══════════════════════════════════════════════════════════════
-    //  PWA INSTALL BANNER
+    //  INSTALLATION PWA — pont commun (bannière HTML + bouton Flutter)
+    //  window.ongereInstall.state() :
+    //    'installed'   app ouverte depuis l'écran d'accueil / installée
+    //    'available'   installation native proposée par le navigateur
+    //    'ios'         iPhone/iPad : aide « Partager > Sur l'écran d'accueil »
+    //    'mac-safari'  Safari macOS 17+ : aide « Fichier > Ajouter au Dock »
+    //    'unavailable' rien à proposer : aucun bouton n'est affiché
     // ══════════════════════════════════════════════════════════════
     var deferredPrompt = null;
+    var _installListeners = [];
+    var _inlineVisible = false;
 
-    var isStandalone = window.matchMedia('(display-mode: standalone)').matches
-        || window.navigator.standalone === true
-        || document.referrer.startsWith('android-app://');
+    function _isStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches
+          || window.matchMedia('(display-mode: window-controls-overlay)').matches
+          || window.navigator.standalone === true
+          || document.referrer.startsWith('android-app://');
+    }
+
+    function _isIos() {
+      var ua = navigator.userAgent || '';
+      return /iPad|iPhone|iPod/.test(ua)
+          || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function _isMacSafari17() {
+      var ua = navigator.userAgent || '';
+      if (!/Macintosh/.test(ua) || navigator.maxTouchPoints > 1) return false;
+      if (/Chrome|Chromium|CriOS|Edg|Firefox|OPR/.test(ua)) return false;
+      var m = ua.match(/Version\/(\d+)/);
+      return !!m && parseInt(m[1], 10) >= 17;
+    }
+
+    function _installState() {
+      if (_isStandalone()) return 'installed';
+      if (deferredPrompt) return 'available';
+      if (_isIos()) return 'ios';
+      if (_isMacSafari17()) return 'mac-safari';
+      return 'unavailable';
+    }
 
     var wasDismissed = localStorage.getItem('fp-pwa-dismissed') === '1';
 
-    function _shouldShowBanner() {
-      return !isStandalone && !wasDismissed && deferredPrompt !== null;
+    function _refreshBanner() {
+      var banner = document.getElementById('pwa-banner');
+      if (!banner) return;
+      var show = !_inlineVisible && !wasDismissed && _installState() === 'available';
+      banner.style.display = show ? 'flex' : 'none';
     }
+
+    function _notifyInstall() {
+      _refreshBanner();
+      _installListeners.slice().forEach(function (fn) {
+        try { fn(); } catch (e) { /* écouteur défaillant ignoré */ }
+      });
+    }
+
+    function _promptInstall() {
+      if (!deferredPrompt) return Promise.resolve('unavailable');
+      var p = deferredPrompt;
+      deferredPrompt = null;
+      try {
+        p.prompt();
+      } catch (e) {
+        _notifyInstall();
+        return Promise.resolve('unavailable');
+      }
+      return p.userChoice.then(function (choice) {
+        _notifyInstall();
+        return choice && choice.outcome ? choice.outcome : 'dismissed';
+      }, function () {
+        _notifyInstall();
+        return 'dismissed';
+      });
+    }
+
+    window.ongereInstall = {
+      state: _installState,
+      prompt: _promptInstall,
+      subscribe: function (fn) { _installListeners.push(fn); },
+      unsubscribe: function (fn) {
+        _installListeners = _installListeners.filter(function (f) { return f !== fn; });
+      },
+      // Le bouton de la page d'accueil remplace la bannière du bas : une
+      // seule invitation à la fois.
+      setInlineVisible: function (v) { _inlineVisible = !!v; _refreshBanner(); }
+    };
 
     window.addEventListener('beforeinstallprompt', function (e) {
       e.preventDefault();
       deferredPrompt = e;
-      if (_shouldShowBanner()) {
-        var banner = document.getElementById('pwa-banner');
-        if (banner) banner.style.display = 'flex';
-      }
+      _notifyInstall();
     });
 
     window.addEventListener('appinstalled', function () {
-      var banner = document.getElementById('pwa-banner');
-      if (banner) banner.style.display = 'none';
       deferredPrompt = null;
       localStorage.setItem('fp-pwa-dismissed', '1');
+      wasDismissed = true;
+      _notifyInstall();
     });
 
-    window.matchMedia('(display-mode: standalone)').addEventListener('change', function (e) {
-      if (e.matches) {
-        var banner = document.getElementById('pwa-banner');
-        if (banner) banner.style.display = 'none';
-      }
+    window.matchMedia('(display-mode: standalone)').addEventListener('change', function () {
+      _notifyInstall();
     });
 
     document.addEventListener('DOMContentLoaded', function () {
-      if (isStandalone) {
-        var banner = document.getElementById('pwa-banner');
-        if (banner) banner.style.display = 'none';
-      }
+      _refreshBanner();
 
       var installBtn = document.getElementById('pwa-install-btn');
       var closeBtn   = document.getElementById('pwa-close-btn');
 
       if (installBtn) {
         installBtn.addEventListener('click', function () {
-          if (!deferredPrompt) return;
-          deferredPrompt.prompt();
-          deferredPrompt.userChoice.then(function (choice) {
-            deferredPrompt = null;
-            var banner = document.getElementById('pwa-banner');
-            if (banner) banner.style.display = 'none';
-            if (choice.outcome === 'accepted') {
+          _promptInstall().then(function (outcome) {
+            if (outcome === 'accepted') {
               localStorage.setItem('fp-pwa-dismissed', '1');
+              wasDismissed = true;
             }
+            _refreshBanner();
           });
         });
       }
 
       if (closeBtn) {
         closeBtn.addEventListener('click', function () {
-          var banner = document.getElementById('pwa-banner');
-          if (banner) banner.style.display = 'none';
+          wasDismissed = true;
           localStorage.setItem('fp-pwa-dismissed', '1');
+          _refreshBanner();
           setTimeout(function () {
             localStorage.removeItem('fp-pwa-dismissed');
           }, 7 * 24 * 60 * 60 * 1000);
@@ -421,6 +557,6 @@
     });
   </script>
 
-  <script src="flutter_bootstrap.js" async></script>
+  <script src="flutter_bootstrap.js" async onerror="window.ongereBootError && window.ongereBootError()"></script>
 </body>
 </html>

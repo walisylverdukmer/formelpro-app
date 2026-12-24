@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:formelpro/widgets/ongere_logo.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../main.dart' show AuthGate;
@@ -87,21 +88,8 @@ class _SplashScreenState extends State<SplashScreen>
                 child: _buildLogo(),
               ),
             ),
-            const SizedBox(height: 28),
-            // Nom de l'app
-            FadeTransition(
-              opacity: _opacity,
-              child: Text(
-                "FormelPro",
-                style: GoogleFonts.poppins(
-                  color: Colors.white,
-                  fontSize: 34,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
+            // Le logo porte le nom OnGère : pas de texte en double.
+            const SizedBox(height: 18),
             // Tagline
             FadeTransition(
               opacity: _taglineOpacity,
@@ -134,33 +122,5 @@ class _SplashScreenState extends State<SplashScreen>
     );
   }
 
-  Widget _buildLogo() {
-    return Container(
-      width: 96,
-      height: 96,
-      decoration: BoxDecoration(
-        color: const Color(0xFF1E293B),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFE67E22).withValues(alpha: 0.25),
-            blurRadius: 32,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Image.asset(
-          'assets/images/logo.png',
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => const Icon(
-            Icons.handyman_rounded,
-            size: 52,
-            color: Color(0xFFE67E22),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _buildLogo() => const OnGereLogo(height: 110);
 }

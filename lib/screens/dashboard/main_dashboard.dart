@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:formelpro/widgets/ongere_logo.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:formelpro/screens/tabs/missions_tab.dart';
@@ -119,25 +120,15 @@ class _MainDashboardPageState extends State<MainDashboardPage>
   @override
   Widget build(BuildContext context) {
     if (_isLoading || _userData == null) {
-      return Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
+      return const Scaffold(
+        backgroundColor: Color(0xFFF8FAFC),
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Image.asset(
-                'assets/images/logo.png',
-                width: 64,
-                height: 64,
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const Icon(
-                  Icons.handyman_rounded,
-                  size: 64,
-                  color: Color(0xFFE67E22),
-                ),
-              ),
-              const SizedBox(height: 24),
-              const CircularProgressIndicator(
+              OnGereLogo(height: 64),
+              SizedBox(height: 24),
+              CircularProgressIndicator(
                 color: Color(0xFFE67E22),
                 strokeWidth: 2,
               ),
@@ -187,26 +178,19 @@ class _MainDashboardPageState extends State<MainDashboardPage>
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Image.asset(
-              'assets/images/logo.png',
-              width: 28,
-              height: 28,
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              isAdmin
-                  ? "Admin"
-                  : role == 'technicien'
-                      ? "Espace Technicien"
-                      : "FormelPro",
-              style: GoogleFonts.poppins(
-                fontWeight: FontWeight.bold,
-                fontSize: 20,
-                color: const Color(0xFF0F172A),
+            // Le logo porte déjà le nom OnGère : pas de texte en double.
+            OnGereLogo(height: isAdmin || role == 'technicien' ? 30 : 36),
+            if (isAdmin || role == 'technicien') ...[
+              const SizedBox(width: 8),
+              Text(
+                isAdmin ? "Admin" : "Espace Technicien",
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                  color: const Color(0xFF0F172A),
+                ),
               ),
-            ),
+            ],
           ],
         ),
         actions: const [

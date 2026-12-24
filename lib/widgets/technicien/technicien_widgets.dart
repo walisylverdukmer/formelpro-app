@@ -155,8 +155,8 @@ class TechnicienPremiumBanner extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             premiumLevel >= 2
-                ? 'Prestataire FormelPro Pro'
-                : 'Prestataire FormelPro Premium',
+                ? 'Prestataire OnGère Pro'
+                : 'Prestataire OnGère Premium',
             style: GoogleFonts.inter(
                 color: Colors.white,
                 fontWeight: FontWeight.w700,
@@ -208,7 +208,7 @@ class TechnicienContactSection extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Ce profil nécessite une validation FormelPro. '
+                    'Ce profil nécessite une validation OnGère. '
                     'Faites une demande encadrée pour être mis en relation.',
                     style: GoogleFonts.inter(
                         fontSize: 12,

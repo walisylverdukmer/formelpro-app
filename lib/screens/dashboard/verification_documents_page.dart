@@ -281,7 +281,7 @@ class _VerificationDocumentsPageState
       icon = Icons.hourglass_top_rounded;
       title = "Dossier en cours de vérification";
       subtitle =
-          "L'équipe FormelPro examine vos documents. Délai habituel : 24 à 48h.";
+          "L'équipe OnGère examine vos documents. Délai habituel : 24 à 48h.";
     } else if (_documents.any((d) => d['statut'] == 'rejete')) {
       color = Colors.redAccent;
       icon = Icons.error_outline_rounded;

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Gestion de la campagne de lancement FormelPro (01/06/2026 – 31/07/2026).
+/// Gestion de la campagne de lancement OnGère (01/06/2026 – 31/07/2026).
 ///
 /// Pendant la campagne : tous les nouveaux comptes sont Premium sans limitation.
 /// Après la campagne :

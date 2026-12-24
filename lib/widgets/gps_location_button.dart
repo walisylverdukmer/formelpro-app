@@ -100,7 +100,7 @@ class _GpsLocationButtonState extends State<GpsLocationButton>
         '&lat=$lat&lon=$lon&accept-language=fr',
       );
       final resp = await http
-          .get(uri, headers: {'User-Agent': 'FormelPro/1.0'})
+          .get(uri, headers: {'User-Agent': 'OnGere/1.0'})
           .timeout(const Duration(seconds: 8));
       if (resp.statusCode != 200) return {};
       final data = jsonDecode(resp.body) as Map<String, dynamic>;

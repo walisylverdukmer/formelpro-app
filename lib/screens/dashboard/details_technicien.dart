@@ -260,7 +260,7 @@ class _DetailsTechnicienState extends State<DetailsTechnicien> {
                         if (_isServiceSensible) ...[
                           const SizedBox(width: 8),
                           Tooltip(
-                            message: "Mise en relation encadrée par FormelPro",
+                            message: "Mise en relation encadrée par OnGère",
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 8, vertical: 4),
