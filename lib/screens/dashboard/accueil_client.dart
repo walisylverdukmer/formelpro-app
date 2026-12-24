@@ -167,7 +167,7 @@ class _AccueilClientState extends State<AccueilClient>
         '&lat=${pos.latitude}&lon=${pos.longitude}&accept-language=fr',
       );
       final resp = await http
-          .get(uri, headers: {'User-Agent': 'FormelPro/1.0'})
+          .get(uri, headers: {'User-Agent': 'OnGere/1.0'})
           .timeout(const Duration(seconds: 8));
       if (resp.statusCode != 200) return;
       final data = jsonDecode(resp.body) as Map<String, dynamic>;
@@ -562,7 +562,7 @@ class _AccueilClientState extends State<AccueilClient>
       child: Column(
         children: [
           Text(
-            "FormelPro par Solution Makers",
+            "OnGère par Solution Makers",
             style:
                 GoogleFonts.inter(fontSize: 11, color: const Color(0xFF94A3B8)),
           ),

@@ -1,4 +1,4 @@
-// Firebase Messaging Service Worker — FormelPro PWA
+// Firebase Messaging Service Worker — OnGère PWA
 // Ce fichier doit être à la racine web/ pour que FCM Web fonctionne.
 // Remplacer les valeurs de firebaseConfig par les vraies credentials Firebase.
 
@@ -20,7 +20,7 @@ const messaging = firebase.messaging();
 
 // Notifications reçues en arrière-plan (app web non visible)
 messaging.onBackgroundMessage(function (payload) {
-  const notificationTitle = payload.notification?.title ?? 'FormelPro';
+  const notificationTitle = payload.notification?.title ?? 'OnGère';
   const notificationOptions = {
     body: payload.notification?.body ?? '',
     icon: '/icons/Icon-192.png',

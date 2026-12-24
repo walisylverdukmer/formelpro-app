@@ -146,7 +146,7 @@ class FcmService {
       final notification = message.notification;
       if (notification == null) return;
       _showForegroundBanner(
-        notification.title ?? 'FormelPro',
+        notification.title ?? 'OnGère',
         notification.body ?? '',
         message.data,
       );

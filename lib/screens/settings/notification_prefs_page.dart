@@ -240,7 +240,7 @@ class _NotificationPrefsPageState extends State<NotificationPrefsPage> {
             _PrefTile(
               icon: Icons.campaign_rounded,
               title: 'Marketing',
-              subtitle: 'Promotions, nouveautés et offres FormelPro',
+              subtitle: 'Promotions, nouveautés et offres OnGère',
               color: const Color(0xFF8B5CF6),
               value: _marketing,
               enabled: _pushEnabled,
@@ -275,7 +275,7 @@ class _NotificationPrefsPageState extends State<NotificationPrefsPage> {
         const SizedBox(width: 10),
         Expanded(
           child: Text(
-            'Les notifications push nécessitent que FormelPro soit installé '
+            'Les notifications push nécessitent qu\'OnGère soit installé '
             'sur votre appareil Android ou iOS. '
             'Sur navigateur, les notifications sont affichées dans l\'application.',
             style: GoogleFonts.inter(fontSize: 12, color: Colors.white38, height: 1.5),

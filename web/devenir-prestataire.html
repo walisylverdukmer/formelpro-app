@@ -3,25 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Rejoignez FormelPro — Inscrivez-vous comme prestataire certifié en Côte d'Ivoire et au Cameroun. Accédez à des missions, des clients vérifiés et un paiement sécurisé.">
+  <meta name="description" content="Rejoignez OnGère — Inscrivez-vous comme prestataire certifié en Côte d'Ivoire et au Cameroun. Accédez à des missions, des clients vérifiés et un paiement sécurisé.">
 
   <!-- OG / Facebook / WhatsApp / TikTok -->
-  <meta property="og:title" content="Devenez prestataire FormelPro 🔧">
+  <meta property="og:title" content="Devenez prestataire OnGère 🔧">
   <meta property="og:description" content="Inscrivez-vous gratuitement. Recevez des missions près de chez vous. Gagnez plus avec vos compétences.">
-  <meta property="og:image" content="https://formelpro-app.vercel.app/icons/Icon-512.png">
+  <meta property="og:image" content="https://formelpro-app.vercel.app/og-image.png">
   <meta property="og:image:width" content="512">
   <meta property="og:image:height" content="512">
   <meta property="og:url" content="https://formelpro-app.vercel.app/devenir-prestataire">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
-  <meta property="og:site_name" content="FormelPro">
+  <meta property="og:site_name" content="OnGère">
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Devenez prestataire FormelPro">
+  <meta name="twitter:title" content="Devenez prestataire OnGère">
   <meta name="twitter:description" content="Inscrivez-vous gratuitement. Missions près de chez vous.">
-  <meta name="twitter:image" content="https://formelpro-app.vercel.app/icons/Icon-512.png">
+  <meta name="twitter:image" content="https://formelpro-app.vercel.app/og-image.png">
   <meta name="theme-color" content="#E67E22">
 
-  <title>Devenez prestataire — FormelPro</title>
+  <title>Devenez prestataire — OnGère</title>
   <link rel="icon" href="/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -78,7 +78,7 @@
       gap: 10px;
       text-decoration: none;
     }
-    .logo img { width: 34px; height: 34px; border-radius: 8px; object-fit: contain; }
+    .logo img { width: 88px; height: 44px; object-fit: contain; }
     .logo-text {
       font-family: 'Poppins', sans-serif;
       font-size: 16px;
@@ -534,8 +534,7 @@
 <header class="header">
   <div class="header-inner">
     <a href="/" class="logo">
-      <img src="/logo.png" alt="FormelPro">
-      <span class="logo-text">FORMELPRO</span>
+      <img src="/logo.png" alt="OnGère" width="88" height="44">
     </a>
     <a href="https://formelpro-app.vercel.app" class="header-link">Se connecter</a>
   </div>
@@ -549,7 +548,7 @@
       <span class="badge-dot"></span>
       Inscription ouverte — Côte d'Ivoire &amp; Cameroun
     </div>
-    <h1>Rejoignez <span>FormelPro</span><br>comme prestataire</h1>
+    <h1>Rejoignez <span>OnGère</span><br>comme prestataire</h1>
     <p>Accédez à des clients vérifiés, recevez des missions près de chez vous et développez votre activité en toute confiance.</p>
   </section>
 
@@ -802,7 +801,7 @@
   <div id="success-screen">
     <div class="success-card">
       <div class="success-icon">🎉</div>
-      <div class="success-title">Bienvenue chez FormelPro !</div>
+      <div class="success-title">Bienvenue chez OnGère !</div>
       <div class="success-sub">Votre compte prestataire a été créé avec succès. Conservez précieusement vos identifiants ci-dessous.</div>
 
       <div class="creds">
@@ -838,7 +837,7 @@
 </div>
 
 <footer class="footer">
-  FormelPro &copy; 2026 — Côte d'Ivoire &amp; Cameroun<br>
+  OnGère &copy; 2026 — Côte d'Ivoire &amp; Cameroun<br>
   <a href="https://formelpro-app.vercel.app">formelpro-app.vercel.app</a>
 </footer>
 
@@ -966,7 +965,7 @@
       if (authResp.error) {
         var msg = authResp.error.message || '';
         if (msg.toLowerCase().includes('already registered') || msg.toLowerCase().includes('already been registered')) {
-          throw new Error('Un compte existe déjà avec cet email. Connectez-vous directement sur l\'application FormelPro.');
+          throw new Error('Un compte existe déjà avec cet email. Connectez-vous directement sur l\'application OnGère.');
         }
         throw new Error(msg || 'Erreur lors de la création du compte.');
       }

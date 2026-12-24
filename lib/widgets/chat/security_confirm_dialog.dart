@@ -21,7 +21,7 @@ Future<void> showSecurityConfirmDialog(
       ]),
       content: Text(
         'Pour votre sécurité, effectuez toujours le paiement et la '
-        'validation directement dans FormelPro.\n\n'
+        'validation directement dans OnGère.\n\n'
         'Les paiements hors application ne sont pas couverts.',
         style: GoogleFonts.inter(
             fontSize: 13, height: 1.5, color: const Color(0xFF334155)),

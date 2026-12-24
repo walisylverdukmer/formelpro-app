@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
     <key>NSMicrophoneUsageDescription</key>
-    <string>FormelPro a besoin du microphone pour enregistrer des messages vocaux.</string>
+    <string>OnGère a besoin du microphone pour enregistrer des messages vocaux.</string>
     <key>NSPhotoLibraryUsageDescription</key>
-    <string>FormelPro a besoin d'accéder à votre galerie pour mettre à jour votre photo de profil.</string>
+    <string>OnGère a besoin d'accéder à votre galerie pour mettre à jour votre photo de profil.</string>
     <key>NSLocationWhenInUseUsageDescription</key>
-    <string>FormelPro a besoin de votre position pour vous proposer les techniciens les plus proches et localiser l'intervention.</string>
+    <string>OnGère a besoin de votre position pour vous proposer les techniciens les plus proches et localiser l'intervention.</string>
     <key>NSLocationAlwaysUsageDescription</key>
     <string>Votre position est utilisée pour faciliter l'arrivée du technicien sur le lieu d'intervention.</string>
     <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
@@ -18,7 +18,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>$(DEVELOPMENT_LANGUAGE)</string>
     <key>CFBundleDisplayName</key>
-    <string>Formelpro</string>
+    <string>OnGère</string>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key>

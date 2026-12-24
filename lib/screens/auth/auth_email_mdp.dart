@@ -187,7 +187,7 @@ class _AuthEmailMdpPageState extends State<AuthEmailMdpPage> {
               ),
               const SizedBox(height: 6),
               Text(
-                "Rejoignez le réseau FormelPro.",
+                "Rejoignez le réseau OnGère.",
                 style: GoogleFonts.inter(
                   fontSize: 14,
                   color: const Color(0xFF64748B),

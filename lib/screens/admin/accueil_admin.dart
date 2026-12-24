@@ -145,7 +145,7 @@ class _AccueilAdminState extends State<AccueilAdmin> {
               Text('Bonjour $prenom',
                   style: GoogleFonts.poppins(
                       fontSize: 26, fontWeight: FontWeight.bold, color: Colors.white)),
-              Text('Centre opérationnel FormelPro',
+              Text('Centre opérationnel OnGère',
                   style: GoogleFonts.inter(fontSize: 13, color: Colors.white38)),
             ],
           ),

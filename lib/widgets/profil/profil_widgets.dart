@@ -303,7 +303,7 @@ void showWhatsAppContactSheet(BuildContext context, Color accentColor) {
           ),
           const SizedBox(height: 20),
           Text(
-            'Contacter FormelPro',
+            'Contacter OnGère',
             style: GoogleFonts.poppins(
               color: Colors.white,
               fontWeight: FontWeight.bold,

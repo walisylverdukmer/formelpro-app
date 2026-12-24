@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../widgets/ongere_logo.dart';
 import 'auth_email_mdp.dart';
 
 // --- ÉTAPE 1 : SÉLECTION DU PAYS ---
@@ -19,27 +20,8 @@ class ChoixProfilPage extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Column(
                 children: [
-                  Image.asset(
-                    'assets/images/logo.png',
-                    width: 72,
-                    height: 72,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const Icon(
-                      Icons.handyman_rounded,
-                      size: 72,
-                      color: Color(0xFFE67E22),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    "FormelPro",
-                    style: GoogleFonts.poppins(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFF0F172A),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
+                  const OnGereLogo(height: 88),
+                  const SizedBox(height: 12),
                   Text(
                     "Votre réseau de techniciens certifiés",
                     style: GoogleFonts.inter(
@@ -91,7 +73,7 @@ class ChoixProfilPage extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 24),
               child: Text(
-                "FormelPro par Solution Makers",
+                "OnGère par Solution Makers",
                 style: GoogleFonts.inter(
                   fontSize: 11,
                   color: const Color(0xFF94A3B8),
@@ -296,7 +278,7 @@ class _ChoixRolePageState extends State<ChoixRolePage> {
               ),
               const SizedBox(height: 8),
               Text(
-                "Choisissez comment vous souhaitez utiliser FormelPro.",
+                "Choisissez comment vous souhaitez utiliser OnGère.",
                 style: GoogleFonts.inter(
                   fontSize: 14,
                   color: const Color(0xFF64748B),

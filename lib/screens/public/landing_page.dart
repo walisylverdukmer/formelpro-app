@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:formelpro/widgets/ongere_logo.dart';
 
 import '../auth/choix_profil.dart';
 import '../auth/page_connexion_principale.dart';
@@ -129,36 +130,7 @@ class _LandingPageState extends State<LandingPage> {
       child: Row(
         children: [
           // Logo
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: _accent.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Image.asset(
-              'assets/images/logo.png',
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) =>
-                  const Icon(Icons.handyman_rounded, color: _accent, size: 20),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'FormelPro',
-                style: GoogleFonts.poppins(
-                    fontSize: 15, fontWeight: FontWeight.bold, color: _dark),
-              ),
-              Text(
-                'Le bon technicien près de chez vous',
-                style: GoogleFonts.inter(fontSize: 9.5, color: _muted),
-              ),
-            ],
-          ),
+          const OnGereLogo(height: 40),
           const Spacer(),
           TextButton(
             onPressed: () => _goToLogin(context),
@@ -782,7 +754,7 @@ class _LandingPageState extends State<LandingPage> {
                   fontSize: 22, fontWeight: FontWeight.bold, color: _dark)),
           const SizedBox(height: 4),
           Text(
-            'Aucun contact direct — Sélection et vérification assurées par FormelPro',
+            'Aucun contact direct — Sélection et vérification assurées par OnGère',
             style: GoogleFonts.inter(fontSize: 13, color: _slate, height: 1.5),
           ),
           const SizedBox(height: 20),
@@ -812,7 +784,7 @@ class _LandingPageState extends State<LandingPage> {
       ),
       child: Column(
         children: [
-          Text('FormelPro en chiffres',
+          Text('OnGère en chiffres',
               style: GoogleFonts.poppins(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -884,7 +856,7 @@ class _LandingPageState extends State<LandingPage> {
           ),
           const SizedBox(height: 16),
           Text(
-            'Postulez pour devenir\ntechnicien de FormelPro',
+            'Postulez pour devenir\ntechnicien d\'OnGère',
             style: GoogleFonts.poppins(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
@@ -962,27 +934,8 @@ class _LandingPageState extends State<LandingPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: _accent.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.handyman_rounded,
-                    color: _accent, size: 20),
-              ),
-              const SizedBox(width: 10),
-              Text('FormelPro',
-                  style: GoogleFonts.poppins(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white)),
-            ],
-          ),
-          const SizedBox(height: 6),
+          const OnGereLogo(height: 44),
+          const SizedBox(height: 8),
           Text('Le bon technicien près de chez vous',
               style: GoogleFonts.inter(fontSize: 12, color: Colors.white38)),
           const SizedBox(height: 32),
@@ -1045,7 +998,7 @@ class _LandingPageState extends State<LandingPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('© 2026 FormelPro by Walisylver. Tous droits réservés.',
+              Text('© 2026 OnGère by Walisylver. Tous droits réservés.',
                   style: GoogleFonts.inter(
                       fontSize: 11, color: Colors.white24)),
               Row(

@@ -248,7 +248,7 @@ class _AccueilTechnicienState extends State<AccueilTechnicien> {
 
   Widget _buildFooter() => Center(
         child: Text(
-          '© 2026 FormelPro — Mode Technicien',
+          '© 2026 OnGère — Mode Technicien',
           style: GoogleFonts.inter(fontSize: 10, color: Colors.white10),
         ),
       );

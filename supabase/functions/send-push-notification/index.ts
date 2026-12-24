@@ -77,7 +77,7 @@ serve(async (req) => {
           message: {
             topic: `user_${record.user_id}`,
             notification: {
-              title: record.titre || 'FormelPro',
+              title: record.titre || 'OnGère',
               body: record.message || 'Nouvelle notification',
             },
             data: {

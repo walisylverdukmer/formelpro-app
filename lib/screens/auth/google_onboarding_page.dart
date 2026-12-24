@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:formelpro/widgets/ongere_logo.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:formelpro/screens/complete_profil_page.dart';
@@ -99,13 +100,7 @@ class _GoogleOnboardingPageState extends State<GoogleOnboardingPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const SizedBox(height: 24),
-                Image.asset(
-                  'assets/images/logo.png',
-                  width: 64,
-                  height: 64,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                ),
+                const OnGereLogo(height: 56),
                 const SizedBox(height: 20),
                 _buildAvatar(),
                 const SizedBox(height: 20),
@@ -120,7 +115,7 @@ class _GoogleOnboardingPageState extends State<GoogleOnboardingPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Configurez votre compte FormelPro',
+                  'Configurez votre compte OnGère',
                   style: GoogleFonts.inter(fontSize: 14, color: Colors.white70),
                 ),
                 const SizedBox(height: 40),

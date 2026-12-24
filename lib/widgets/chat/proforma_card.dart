@@ -84,7 +84,7 @@ class ProformaCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'Validez toujours dans FormelPro. Les paiements hors application ne sont pas couverts.',
+                        'Validez toujours dans OnGère. Les paiements hors application ne sont pas couverts.',
                         style: GoogleFonts.inter(
                             fontSize: 11,
                             color: const Color(0xFF3B82F6),
