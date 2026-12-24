@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'package:formelpro/features/lou/services/lou_bridge.dart';
 import 'package:formelpro/screens/dashboard/main_dashboard.dart';
 import 'package:formelpro/widgets/category_picker.dart';
 import 'package:formelpro/widgets/gps_location_button.dart';
@@ -44,7 +45,36 @@ class _CompleteProfilPageState extends State<CompleteProfilPage> {
   String? _errorMessage;
 
   @override
+  void initState() {
+    super.initState();
+    _applyLouPrefill();
+    LouBridge.profilePrefill.addListener(_applyLouPrefill);
+  }
+
+  // Préremplissage proposé par Lou : uniquement des informations que
+  // l'utilisateur a lui-même données, et seulement dans les champs vides.
+  // L'utilisateur vérifie puis valide avec le bouton habituel.
+  void _applyLouPrefill() {
+    final data = LouBridge.profilePrefill.value;
+    if (data == null) return;
+    LouBridge.profilePrefill.value = null;
+    void fill(TextEditingController c, String key) {
+      final v = data[key];
+      if (v != null && v.trim().isNotEmpty && c.text.trim().isEmpty) c.text = v.trim();
+    }
+
+    fill(_prenomController, 'prenom');
+    fill(_nomCompletController, 'nom_complet');
+    fill(_villeController, 'ville');
+    fill(_communeController, 'commune');
+    fill(_quartierController, 'quartier');
+    if (widget.role == 'technicien') fill(_savoirFaireController, 'savoir_faire');
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    LouBridge.profilePrefill.removeListener(_applyLouPrefill);
     _prenomController.dispose();
     _nomCompletController.dispose();
     _savoirFaireController.dispose();

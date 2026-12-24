@@ -15,6 +15,9 @@ class TechnicianSelectionPage extends StatefulWidget {
   final double? clientLat;
   final double? clientLng;
 
+  /// Liste déjà chargée (ex. résultats de Lou) : affichée sans nouvelle requête.
+  final List<Map<String, dynamic>>? initialTechnicians;
+
   const TechnicianSelectionPage({
     super.key,
     required this.categoryName,
@@ -24,6 +27,7 @@ class TechnicianSelectionPage extends StatefulWidget {
     this.clientId,
     this.clientLat,
     this.clientLng,
+    this.initialTechnicians,
   });
 
   @override
@@ -39,6 +43,12 @@ class _TechnicianSelectionPageState extends State<TechnicianSelectionPage> {
   @override
   void initState() {
     super.initState();
+    final preset = widget.initialTechnicians;
+    if (preset != null) {
+      _technicians = List<Map<String, dynamic>>.from(preset);
+      _isLoading = false;
+      return;
+    }
     _fetchTechnicians();
   }
 

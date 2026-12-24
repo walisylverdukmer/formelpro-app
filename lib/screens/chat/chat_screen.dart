@@ -16,6 +16,7 @@ import '../../widgets/chat/chat_message_list.dart';
 import '../../widgets/chat/chat_security_banner.dart';
 import '../../widgets/chat/proforma_sheet.dart';
 import '../../widgets/chat/security_confirm_dialog.dart';
+import '../../features/lou/services/lou_bridge.dart';
 
 class ChatScreen extends StatefulWidget {
   final String conversationId;
@@ -76,6 +77,10 @@ class _ChatScreenState extends State<ChatScreen> {
       }
     });
     _initTypingChannel();
+    // Message de demande préparé par Lou : prérempli, jamais envoyé
+    // automatiquement. L'utilisateur le relit puis appuie sur Envoyer.
+    final louDraft = LouBridge.takeRequestDraft();
+    if (louDraft != null && _msgCtrl.text.isEmpty) _msgCtrl.text = louDraft;
   }
 
   void _initTypingChannel() {

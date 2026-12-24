@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:formelpro/screens/complete_profil_page.dart';
 import 'package:formelpro/screens/auth/page_connexion_principale.dart';
+import 'package:formelpro/features/lou/services/lou_bridge.dart';
 import 'package:formelpro/services/campaign_service.dart';
 
 final supabase = Supabase.instance.client;
@@ -31,6 +32,17 @@ class _AuthEmailMdpPageState extends State<AuthEmailMdpPage> {
   bool _showPassword = false;
   bool _showConfirmPassword = false;
   String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    // E-mail donné par l'utilisateur à Lou : proposé, jamais imposé.
+    final louEmail = LouBridge.signupEmail.value;
+    if (louEmail != null && louEmail.isNotEmpty) {
+      _emailController.text = louEmail;
+      LouBridge.signupEmail.value = null;
+    }
+  }
 
   @override
   void dispose() {

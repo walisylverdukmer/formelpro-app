@@ -1,4 +1,7 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'dart:async';
+import 'dart:ui' show PlatformDispatcher;
+
+import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -14,6 +17,9 @@ import 'package:formelpro/screens/public/landing_page.dart';
 import 'package:formelpro/screens/splash_screen.dart';
 import 'package:formelpro/services/fcm_service.dart';
 import 'package:formelpro/services/notification_router.dart';
+import 'package:formelpro/widgets/app_error_screens.dart';
+import 'package:formelpro/features/lou/services/lou_bridge.dart';
+import 'package:formelpro/features/lou/widgets/lou_launcher.dart';
 
 // Handler des messages reçus quand l'app est en arrière-plan / fermée
 @pragma('vm:entry-point')
@@ -36,11 +42,18 @@ Future<void> main() async {
   debugPrint('[Config] Clé anon: ${supabaseAnonKey.substring(0, 20)}...');
 
   WidgetsFlutterBinding.ensureInitialized();
+  _installErrorHandlers();
 
-  // Firebase non supporté sur Web sans firebase_options.dart — mobile uniquement
+  // Firebase (FCM) : mobile uniquement. Sur Web, aucune initialisation Firebase
+  // (pas de firebase_options.dart) — FcmService se désactive via isSupported.
+  // Un échec ici (ex. google-services.json absent) ne doit pas bloquer l'app.
   if (!kIsWeb) {
-    await Firebase.initializeApp();
-    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+    try {
+      await Firebase.initializeApp();
+      FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+    } catch (e) {
+      debugPrint('[Firebase] initialisation impossible, push désactivées : $e');
+    }
   }
 
   await Supabase.initialize(
@@ -53,6 +66,26 @@ Future<void> main() async {
 
   runApp(const FormelProApp());
 }
+
+// Journalise les erreurs au lieu de les laisser silencieuses, et remplace en
+// release le rectangle gris par défaut par un message lisible.
+void _installErrorHandlers() {
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    if (kReleaseMode) {
+      debugPrint('[FlutterError] ${details.exceptionAsString()}\n${details.stack}');
+    }
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    debugPrint('[Erreur non gérée] $error\n$stack');
+    return true;
+  };
+  if (kReleaseMode) {
+    ErrorWidget.builder = (details) => const ErreurAffichage();
+  }
+}
+
+final _louRouteObserver = LouRouteObserver();
 
 class FormelProApp extends StatefulWidget {
   const FormelProApp({super.key});
@@ -80,7 +113,7 @@ class _FormelProAppState extends State<FormelProApp> with WidgetsBindingObserver
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (!kIsWeb) _setupFCMRouting();
+    if (FcmService.isSupported) _setupFCMRouting();
   }
 
   @override
@@ -97,16 +130,20 @@ class _FormelProAppState extends State<FormelProApp> with WidgetsBindingObserver
   }
 
   Future<void> _setupFCMRouting() async {
-    // Background tap (app en mémoire, non au premier plan)
-    FirebaseMessaging.onMessageOpenedApp.listen((message) {
-      routeFromNotification(message.data);
-    });
+    try {
+      // Background tap (app en mémoire, non au premier plan)
+      FirebaseMessaging.onMessageOpenedApp.listen((message) {
+        routeFromNotification(message.data);
+      });
 
-    // Tap depuis app fermée — stocker pour consommation après login
-    final initialMessage =
-        await FirebaseMessaging.instance.getInitialMessage();
-    if (initialMessage != null) {
-      pendingNotificationData = initialMessage.data;
+      // Tap depuis app fermée — stocker pour consommation après login
+      final initialMessage =
+          await FirebaseMessaging.instance.getInitialMessage();
+      if (initialMessage != null) {
+        pendingNotificationData = initialMessage.data;
+      }
+    } catch (e) {
+      debugPrint('[FCM] routage notifications indisponible : $e');
     }
   }
 
@@ -116,6 +153,10 @@ class _FormelProAppState extends State<FormelProApp> with WidgetsBindingObserver
       title: 'FormelPro',
       debugShowCheckedModeBanner: false,
       navigatorKey: navigatorKey,
+      navigatorObservers: [_louRouteObserver],
+      // Assistant Lou : bouton flottant disponible sur toutes les pages.
+      builder: (context, child) =>
+          LouLauncher(child: child ?? const SizedBox.shrink()),
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -154,6 +195,8 @@ class _AuthGateState extends State<AuthGate> {
   Future<Map<String, dynamic>?>? _profileFuture;
   String? _cachedUserId;
 
+  static const _profileTimeout = Duration(seconds: 15);
+
   // Retourne la future mémorisée si l'userId n'a pas changé.
   // Crée une nouvelle requête uniquement au premier appel ou après logout/re-login.
   Future<Map<String, dynamic>?> _getOrFetchProfile(String userId) {
@@ -161,12 +204,47 @@ class _AuthGateState extends State<AuthGate> {
       return _profileFuture!;
     }
     _cachedUserId = userId;
-    _profileFuture = Supabase.instance.client
+    _profileFuture = _fetchProfile(userId);
+    return _profileFuture!;
+  }
+
+  Future<Map<String, dynamic>?> _fetchProfile(String userId) async {
+    final data = await Supabase.instance.client
         .from('utilisateurs')
         .select('role, pays, a_complete_profil, is_premium')
         .eq('id', userId)
-        .maybeSingle();
-    return _profileFuture!;
+        .maybeSingle()
+        .timeout(_profileTimeout);
+    if (data != null) _initNotifications(userId, data);
+    return data;
+  }
+
+  // Lancée une seule fois par chargement de profil — jamais depuis build().
+  // Sans effet sur Web ou si Firebase n'est pas initialisé.
+  void _initNotifications(String userId, Map<String, dynamic> data) {
+    if (!FcmService.isSupported) return;
+    unawaited(FcmService.instance.init(
+      uid: userId,
+      role: _role(data),
+      isPremium: data['is_premium'] == true,
+    ));
+  }
+
+  void _retryProfile() {
+    setState(() {
+      _profileFuture = null;
+      _cachedUserId = null;
+    });
+  }
+
+  static String _role(Map<String, dynamic> data) {
+    final role = data['role'];
+    return role is String && role.isNotEmpty ? role : 'client';
+  }
+
+  static String _pays(Map<String, dynamic> data) {
+    final pays = data['pays'];
+    return pays is String && pays.isNotEmpty ? pays : 'CIV';
   }
 
   @override
@@ -196,8 +274,10 @@ class _AuthGateState extends State<AuthGate> {
             }
 
             if (profileSnapshot.hasError) {
+              // Session valide mais profil illisible (réseau, délai, RLS) :
+              // proposer de réessayer plutôt que renvoyer vers la connexion.
               debugPrint("AuthGate erreur profil: ${profileSnapshot.error}");
-              return const PageConnexionPrincipale();
+              return ProfilErreurScreen(onRetry: _retryProfile);
             }
 
             final data = profileSnapshot.data;
@@ -211,20 +291,14 @@ class _AuthGateState extends State<AuthGate> {
               return const PageConnexionPrincipale();
             }
 
-            final bool aCompleteProfil = data['a_complete_profil'] ?? false;
-
-            FcmService.instance.init(
-              uid: session.user.id,
-              role: data['role'] as String? ?? 'client',
-              isPremium: data['is_premium'] as bool? ?? false,
-            );
+            final bool aCompleteProfil = data['a_complete_profil'] == true;
 
             if (aCompleteProfil) {
               return const MainDashboardPage();
             } else {
               return CompleteProfilPage(
-                role: data['role'] ?? 'client',
-                paysCode: data['pays'] ?? 'CIV',
+                role: _role(data),
+                paysCode: _pays(data),
               );
             }
           },
