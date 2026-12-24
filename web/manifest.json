@@ -14,25 +14,25 @@
     "lang": "fr",
     "icons": [
         {
-            "src": "icons/Icon-192.png",
+            "src": "icons/ongere-192.png",
             "sizes": "192x192",
             "type": "image/png",
             "purpose": "any"
         },
         {
-            "src": "icons/Icon-512.png",
+            "src": "icons/ongere-512.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "any"
         },
         {
-            "src": "icons/Icon-maskable-192.png",
+            "src": "icons/ongere-maskable-192.png",
             "sizes": "192x192",
             "type": "image/png",
             "purpose": "maskable"
         },
         {
-            "src": "icons/Icon-maskable-512.png",
+            "src": "icons/ongere-maskable-512.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"

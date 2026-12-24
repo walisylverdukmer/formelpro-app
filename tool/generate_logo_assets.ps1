@@ -74,6 +74,14 @@ Save-Logo 'web\icons\Icon-512.png' 512 512 0.88 $white
 Save-Logo 'web\icons\Icon-maskable-192.png' 192 192 0.70 $white
 Save-Logo 'web\icons\Icon-maskable-512.png' 512 512 0.70 $white
 Save-Logo 'web\icons\apple-touch-icon.png' 180 180 0.86 $white
+# Noms versionnés (référencés par manifest.json et index.html) : une nouvelle
+# adresse force la mise à jour de l'icône des applications déjà installées.
+# Les anciens noms restent servis pour les appareils qui les demandent encore.
+Save-Logo 'web\icons\ongere-192.png' 192 192 0.88 $white
+Save-Logo 'web\icons\ongere-512.png' 512 512 0.88 $white
+Save-Logo 'web\icons\ongere-maskable-192.png' 192 192 0.70 $white
+Save-Logo 'web\icons\ongere-maskable-512.png' 512 512 0.70 $white
+Save-Logo 'web\icons\ongere-apple-touch-180.png' 180 180 0.86 $white
 
 # Aperçu de partage (réseaux sociaux, messageries) 1200x630.
 Save-Logo 'web\og-image.png' 1200 630 0.72 $dark

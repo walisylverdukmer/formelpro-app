@@ -23,8 +23,8 @@ messaging.onBackgroundMessage(function (payload) {
   const notificationTitle = payload.notification?.title ?? 'OnGère';
   const notificationOptions = {
     body: payload.notification?.body ?? '',
-    icon: '/icons/Icon-192.png',
-    badge: '/icons/Icon-192.png',
+    icon: '/icons/ongere-192.png',
+    badge: '/icons/ongere-192.png',
     data: payload.data ?? {},
     requireInteraction: false,
   };
