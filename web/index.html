@@ -421,72 +421,134 @@
 
 
     // ══════════════════════════════════════════════════════════════
-    //  PWA INSTALL BANNER
+    //  INSTALLATION PWA — pont commun (bannière HTML + bouton Flutter)
+    //  window.ongereInstall.state() :
+    //    'installed'   app ouverte depuis l'écran d'accueil / installée
+    //    'available'   installation native proposée par le navigateur
+    //    'ios'         iPhone/iPad : aide « Partager > Sur l'écran d'accueil »
+    //    'mac-safari'  Safari macOS 17+ : aide « Fichier > Ajouter au Dock »
+    //    'unavailable' rien à proposer : aucun bouton n'est affiché
     // ══════════════════════════════════════════════════════════════
     var deferredPrompt = null;
+    var _installListeners = [];
+    var _inlineVisible = false;
 
-    var isStandalone = window.matchMedia('(display-mode: standalone)').matches
-        || window.navigator.standalone === true
-        || document.referrer.startsWith('android-app://');
+    function _isStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches
+          || window.matchMedia('(display-mode: window-controls-overlay)').matches
+          || window.navigator.standalone === true
+          || document.referrer.startsWith('android-app://');
+    }
+
+    function _isIos() {
+      var ua = navigator.userAgent || '';
+      return /iPad|iPhone|iPod/.test(ua)
+          || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function _isMacSafari17() {
+      var ua = navigator.userAgent || '';
+      if (!/Macintosh/.test(ua) || navigator.maxTouchPoints > 1) return false;
+      if (/Chrome|Chromium|CriOS|Edg|Firefox|OPR/.test(ua)) return false;
+      var m = ua.match(/Version\/(\d+)/);
+      return !!m && parseInt(m[1], 10) >= 17;
+    }
+
+    function _installState() {
+      if (_isStandalone()) return 'installed';
+      if (deferredPrompt) return 'available';
+      if (_isIos()) return 'ios';
+      if (_isMacSafari17()) return 'mac-safari';
+      return 'unavailable';
+    }
 
     var wasDismissed = localStorage.getItem('fp-pwa-dismissed') === '1';
 
-    function _shouldShowBanner() {
-      return !isStandalone && !wasDismissed && deferredPrompt !== null;
+    function _refreshBanner() {
+      var banner = document.getElementById('pwa-banner');
+      if (!banner) return;
+      var show = !_inlineVisible && !wasDismissed && _installState() === 'available';
+      banner.style.display = show ? 'flex' : 'none';
     }
+
+    function _notifyInstall() {
+      _refreshBanner();
+      _installListeners.slice().forEach(function (fn) {
+        try { fn(); } catch (e) { /* écouteur défaillant ignoré */ }
+      });
+    }
+
+    function _promptInstall() {
+      if (!deferredPrompt) return Promise.resolve('unavailable');
+      var p = deferredPrompt;
+      deferredPrompt = null;
+      try {
+        p.prompt();
+      } catch (e) {
+        _notifyInstall();
+        return Promise.resolve('unavailable');
+      }
+      return p.userChoice.then(function (choice) {
+        _notifyInstall();
+        return choice && choice.outcome ? choice.outcome : 'dismissed';
+      }, function () {
+        _notifyInstall();
+        return 'dismissed';
+      });
+    }
+
+    window.ongereInstall = {
+      state: _installState,
+      prompt: _promptInstall,
+      subscribe: function (fn) { _installListeners.push(fn); },
+      unsubscribe: function (fn) {
+        _installListeners = _installListeners.filter(function (f) { return f !== fn; });
+      },
+      // Le bouton de la page d'accueil remplace la bannière du bas : une
+      // seule invitation à la fois.
+      setInlineVisible: function (v) { _inlineVisible = !!v; _refreshBanner(); }
+    };
 
     window.addEventListener('beforeinstallprompt', function (e) {
       e.preventDefault();
       deferredPrompt = e;
-      if (_shouldShowBanner()) {
-        var banner = document.getElementById('pwa-banner');
-        if (banner) banner.style.display = 'flex';
-      }
+      _notifyInstall();
     });
 
     window.addEventListener('appinstalled', function () {
-      var banner = document.getElementById('pwa-banner');
-      if (banner) banner.style.display = 'none';
       deferredPrompt = null;
       localStorage.setItem('fp-pwa-dismissed', '1');
+      wasDismissed = true;
+      _notifyInstall();
     });
 
-    window.matchMedia('(display-mode: standalone)').addEventListener('change', function (e) {
-      if (e.matches) {
-        var banner = document.getElementById('pwa-banner');
-        if (banner) banner.style.display = 'none';
-      }
+    window.matchMedia('(display-mode: standalone)').addEventListener('change', function () {
+      _notifyInstall();
     });
 
     document.addEventListener('DOMContentLoaded', function () {
-      if (isStandalone) {
-        var banner = document.getElementById('pwa-banner');
-        if (banner) banner.style.display = 'none';
-      }
+      _refreshBanner();
 
       var installBtn = document.getElementById('pwa-install-btn');
       var closeBtn   = document.getElementById('pwa-close-btn');
 
       if (installBtn) {
         installBtn.addEventListener('click', function () {
-          if (!deferredPrompt) return;
-          deferredPrompt.prompt();
-          deferredPrompt.userChoice.then(function (choice) {
-            deferredPrompt = null;
-            var banner = document.getElementById('pwa-banner');
-            if (banner) banner.style.display = 'none';
-            if (choice.outcome === 'accepted') {
+          _promptInstall().then(function (outcome) {
+            if (outcome === 'accepted') {
               localStorage.setItem('fp-pwa-dismissed', '1');
+              wasDismissed = true;
             }
+            _refreshBanner();
           });
         });
       }
 
       if (closeBtn) {
         closeBtn.addEventListener('click', function () {
-          var banner = document.getElementById('pwa-banner');
-          if (banner) banner.style.display = 'none';
+          wasDismissed = true;
           localStorage.setItem('fp-pwa-dismissed', '1');
+          _refreshBanner();
           setTimeout(function () {
             localStorage.removeItem('fp-pwa-dismissed');
           }, 7 * 24 * 60 * 60 * 1000);

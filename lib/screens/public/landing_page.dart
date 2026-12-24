@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:formelpro/widgets/ongere_logo.dart';
+import 'package:formelpro/widgets/install_ongere_band.dart';
 
 import '../auth/choix_profil.dart';
 import '../auth/page_connexion_principale.dart';
@@ -97,6 +98,7 @@ class _LandingPageState extends State<LandingPage> {
           children: [
             _buildHeader(context),
             _buildHero(context, isWide),
+            const InstallOnGereBand(),
             _buildServicesRapides(context, isWide),
             _buildTechniciensSection(context),
             _buildRechercheSection(context),
